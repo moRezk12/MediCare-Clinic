@@ -1,6 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Appointment, MedicalAttachment, Prescription } from '../../core/models';
+import {
+  Appointment,
+  MedicalAttachment,
+  MedicalHistoryFile,
+  Prescription,
+  UserAccount
+} from '../../core/models';
 import {
   AppointmentService,
   AttachmentService,
@@ -81,26 +87,37 @@ import { PrescriptionComposerModalComponent } from './prescription-composer-moda
         @for (appt of filteredList(); track appt.id) {
           @let files = getAttachments(appt.id);
           @let rx = getRx(appt.id);
+          @let patientUser = getPatientUser(appt.patientId);
 
           <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-lg bg-slate-900 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
-                    #{{ appt.bookingCode }}
-                  </span>
-                  @if (appt.queueNumber) {
-                    <span class="rounded-lg bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
-                      {{ i18n.lang() === 'ar' ? 'دور رقم' : 'Queue' }} #{{ appt.queueNumber }}
+              <div class="flex items-start gap-3.5">
+                @if (patientUser?.avatarUrl) {
+                  <img [src]="patientUser!.avatarUrl" alt="" class="h-12 w-12 shrink-0 rounded-2xl object-cover border border-slate-200" />
+                } @else {
+                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 font-extrabold">
+                    {{ appt.patientName.slice(0, 1) }}
+                  </div>
+                }
+
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-lg bg-slate-900 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                      #{{ appt.bookingCode }}
                     </span>
-                  }
-                  <app-status-badge
-                    [appointmentStatus]="appt.status"
-                    [paymentStatus]="appt.paymentStatus"
-                  />
+                    @if (appt.queueNumber) {
+                      <span class="rounded-lg bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
+                        {{ i18n.lang() === 'ar' ? 'دور رقم' : 'Queue' }} #{{ appt.queueNumber }}
+                      </span>
+                    }
+                    <app-status-badge
+                      [appointmentStatus]="appt.status"
+                      [paymentStatus]="appt.paymentStatus"
+                    />
+                  </div>
+                  <h3 class="text-lg font-extrabold text-slate-900">{{ appt.patientName }}</h3>
+                  <p class="text-xs text-slate-500">{{ appt.patientPhone }} • {{ appt.reasonForVisit }}</p>
                 </div>
-                <h3 class="text-lg font-extrabold text-slate-900">{{ appt.patientName }}</h3>
-                <p class="text-xs text-slate-500">{{ appt.patientPhone }} • {{ appt.reasonForVisit }}</p>
               </div>
 
               <div class="flex items-center gap-4 rounded-2xl bg-slate-50 px-4 py-3 border border-slate-200/70">
@@ -119,17 +136,28 @@ import { PrescriptionComposerModalComponent } from './prescription-composer-moda
             <!-- Patient Uploads + Doctor Actions -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
               <div class="flex flex-wrap items-center gap-2">
+                @if (patientUser && (patientUser.medicalHistoryText || patientUser.medicalHistoryFiles?.length)) {
+                  <button
+                    type="button"
+                    (click)="inspectPatientHistory.set(patientUser)"
+                    class="rounded-xl bg-purple-50 border border-purple-200 px-3 py-1.5 text-xs font-extrabold text-purple-800 hover:bg-purple-100 cursor-pointer"
+                  >
+                    📋 {{ i18n.t('medHistory.viewPatientHistory') }}
+                  </button>
+                }
+
                 @for (file of files; track file.id) {
                   <button
                     type="button"
                     (click)="previewAttachment.set(file)"
-                    class="rounded-xl bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-800 hover:bg-sky-100 cursor-pointer"
+                    class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer"
+                    [class]="file.uploadedByRole === 'doctor' ? 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'"
                   >
-                    🩺 {{ file.title }}
+                    {{ file.uploadedByRole === 'doctor' ? '👨‍⚕️' : '🩺' }} {{ file.title }}
                   </button>
                 } @empty {
                   <span class="text-xs text-slate-400">
-                    {{ i18n.lang() === 'ar' ? 'لا توجد أشعة/تحاليل مرفقة' : 'No patient scans attached' }}
+                    {{ i18n.lang() === 'ar' ? 'لا توجد أشعة/تحاليل مرفقة للحجز' : 'No appointment scans attached' }}
                   </span>
                 }
               </div>
@@ -184,6 +212,57 @@ import { PrescriptionComposerModalComponent } from './prescription-composer-moda
       </div>
     </div>
 
+    <!-- Patient Medical History Modal -->
+    @if (inspectPatientHistory(); as pat) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+        <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+              @if (pat.avatarUrl) {
+                <img [src]="pat.avatarUrl" alt="" class="h-12 w-12 rounded-2xl object-cover" />
+              } @else {
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-100 text-purple-800 font-extrabold">
+                  {{ i18n.pick(pat.name).slice(0, 1) }}
+                </div>
+              }
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">{{ i18n.pick(pat.name) }}</h3>
+                <p class="text-xs text-slate-500">{{ pat.phone }} • {{ i18n.t('medHistory.title') }}</p>
+              </div>
+            </div>
+            <button type="button" (click)="inspectPatientHistory.set(null)" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+          </div>
+
+          <div class="rounded-2xl bg-purple-50/70 border border-purple-200 p-4">
+            <h4 class="text-xs font-extrabold text-purple-900 mb-1.5">{{ i18n.t('medHistory.title') }}</h4>
+            <p class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+              {{ pat.medicalHistoryText || (i18n.lang() === 'ar' ? 'لم يكتب المريض تفاصيل نصية' : 'No written medical history') }}
+            </p>
+          </div>
+
+          @if (pat.medicalHistoryFiles?.length) {
+            <div class="space-y-2">
+              <h4 class="text-xs font-extrabold text-slate-700">{{ i18n.lang() === 'ar' ? 'مستندات وصور التاريخ المرضي' : 'Medical History Documents' }}</h4>
+              @for (hf of pat.medicalHistoryFiles; track hf.id) {
+                <div class="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+                  <span class="text-xs font-bold text-slate-800">{{ hf.title }}</span>
+                  <button type="button" (click)="previewHistoryFile(pat.id, hf)" class="text-xs font-extrabold text-teal-700 hover:underline cursor-pointer">
+                    {{ i18n.t('common.view') }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="flex justify-end">
+            <button type="button" (click)="inspectPatientHistory.set(null)" class="rounded-xl bg-slate-900 px-5 py-2 text-xs font-bold text-white cursor-pointer">
+              {{ i18n.t('common.close') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     @if (composerTarget(); as target) {
       <app-prescription-composer-modal
         [appointment]="target"
@@ -209,6 +288,7 @@ export class DoctorAppointmentsComponent {
   readonly composerTarget = signal<Appointment | null>(null);
   readonly previewRx = signal<Prescription | null>(null);
   readonly previewAttachment = signal<MedicalAttachment | null>(null);
+  readonly inspectPatientHistory = signal<UserAccount | null>(null);
 
   private readonly doctorId = computed(() => this.auth.currentUser()?.doctorId || '');
 
@@ -257,6 +337,25 @@ export class DoctorAppointmentsComponent {
 
   getRx(apptId: string): Prescription | undefined {
     return this.rxService.getByAppointment(apptId);
+  }
+
+  getPatientUser(patientId: string): UserAccount | undefined {
+    return this.auth.getUserById(patientId);
+  }
+
+  previewHistoryFile(patientId: string, hf: MedicalHistoryFile): void {
+    this.previewAttachment.set({
+      id: hf.id,
+      patientId,
+      uploadedByRole: 'patient',
+      category: 'report',
+      title: hf.title,
+      fileName: hf.fileName,
+      mimeType: hf.mimeType,
+      fileSizeBytes: hf.fileSizeBytes,
+      dataUrl: hf.dataUrl,
+      uploadedAt: hf.uploadedAt
+    });
   }
 
   async setStatus(apptId: string, status: Appointment['status']): Promise<void> {

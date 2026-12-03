@@ -1,8 +1,17 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Appointment, MedicationItem, PrescriptionFormat } from '../../core/models';
+import { Appointment, AttachmentCategory, MedicationItem, PrescriptionFormat } from '../../core/models';
 import { I18nService, PrescriptionService, ToastService } from '../../core/services';
-import { readFileAsDataUrl } from '../../core/utils/file-reader.util';
+import { formatBytes, readFileAsDataUrl } from '../../core/utils/file-reader.util';
+
+interface DoctorAttachedScan {
+  category: AttachmentCategory;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  dataUrl: string;
+}
 
 @Component({
   selector: 'app-prescription-composer-modal',
@@ -170,6 +179,46 @@ import { readFileAsDataUrl } from '../../core/utils/file-reader.util';
             </div>
           }
 
+          <!-- Attach X-Rays / Labs alongside the Prescription -->
+          <div class="rounded-2xl border border-dashed border-indigo-300 bg-indigo-50/40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-indigo-950">
+                {{ i18n.t('doc.attachWithRx') }}
+              </span>
+              <select [(ngModel)]="scanCategory" class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-bold">
+                <option value="xray">{{ i18n.t('att.xray') }}</option>
+                <option value="lab">{{ i18n.t('att.lab') }}</option>
+                <option value="report">{{ i18n.t('att.report') }}</option>
+              </select>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                [(ngModel)]="scanTitle"
+                [placeholder]="i18n.t('att.titlePlaceholder')"
+                class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+              />
+              <label class="flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-indigo-700 cursor-pointer">
+                + {{ i18n.t('att.uploadMultiTitle') }}
+                <input type="file" accept="image/*,application/pdf" multiple class="hidden" (change)="onScansSelected($event)" />
+              </label>
+            </div>
+
+            @if (attachedScans().length) {
+              <div class="space-y-1.5">
+                @for (sc of attachedScans(); track $index) {
+                  <div class="flex items-center justify-between rounded-xl bg-white px-3 py-1.5 text-xs border border-slate-200">
+                    <span class="truncate font-semibold text-slate-800">
+                      [{{ i18n.t('att.' + sc.category) }}] {{ sc.title }} ({{ formatSize(sc.fileSizeBytes) }})
+                    </span>
+                    <button type="button" (click)="removeScan($index)" class="text-rose-600 font-bold cursor-pointer">✕</button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
           <!-- General Instructions -->
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ i18n.t('doc.generalNotes') }}</label>
@@ -217,10 +266,13 @@ export class PrescriptionComposerModalComponent implements OnInit {
   readonly fileUrl = signal<string>('');
   readonly fileName = signal<string>('');
   readonly mimeType = signal<string>('');
+  readonly attachedScans = signal<DoctorAttachedScan[]>([]);
 
   diagnosis = '';
   plainTextBody = '';
   generalInstructions = '';
+  scanCategory: AttachmentCategory = 'lab';
+  scanTitle = '';
 
   ngOnInit(): void {
     const existing = this.rxService.getByAppointment(this.appointment.id);
@@ -261,6 +313,35 @@ export class PrescriptionComposerModalComponent implements OnInit {
     this.mimeType.set(file.type);
   }
 
+  async onScansSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    for (const file of files) {
+      const dataUrl = await readFileAsDataUrl(file);
+      this.attachedScans.update((list) => [
+        ...list,
+        {
+          category: this.scanCategory,
+          title: this.scanTitle.trim() ? `${this.scanTitle.trim()} - ${file.name}` : file.name,
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          fileSizeBytes: file.size,
+          dataUrl
+        }
+      ]);
+    }
+    this.scanTitle = '';
+    input.value = '';
+  }
+
+  removeScan(idx: number): void {
+    this.attachedScans.update((list) => list.filter((_, i) => i !== idx));
+  }
+
+  formatSize(bytes: number): string {
+    return formatBytes(bytes);
+  }
+
   async submit(): Promise<void> {
     const cleanedMeds = this.medications().filter((m) => m.name.trim().length > 0);
     await this.rxService.createPrescription({
@@ -275,10 +356,14 @@ export class PrescriptionComposerModalComponent implements OnInit {
       plainTextBody: this.plainTextBody.trim(),
       fileUrl: this.fileUrl() || undefined,
       fileName: this.fileName() || undefined,
-      mimeType: this.mimeType() || undefined
+      mimeType: this.mimeType() || undefined,
+      additionalAttachments: this.attachedScans().map((sc) => ({
+        ...sc,
+        uploadedByRole: 'doctor'
+      }))
     });
     this.toast.success(
-      this.i18n.lang() === 'ar' ? 'تم إرسال الروشتة للمريض بنجاح' : 'Prescription sent to patient'
+      this.i18n.lang() === 'ar' ? 'تم إرسال الروشتة والمرفقات للمريض بنجاح' : 'Prescription & attachments sent'
     );
     this.saved.emit();
   }

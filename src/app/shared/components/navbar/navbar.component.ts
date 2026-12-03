@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   AuthService,
+  ClinicService,
   I18nService,
   MockDatabaseService,
   ToastService
@@ -87,10 +88,14 @@ interface NavItem {
           </button>
 
           @if (currentUser(); as user) {
-            <div class="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white">
-                {{ i18n.pick(user.name).slice(0, 1) }}
-              </span>
+            <div class="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1">
+              @if (avatarUrl(); as img) {
+                <img [src]="img" alt="Avatar" class="h-7 w-7 rounded-full object-cover border border-slate-200" />
+              } @else {
+                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white">
+                  {{ i18n.pick(user.name).slice(0, 1) }}
+                </span>
+              }
               <span class="max-w-[130px] truncate text-xs font-semibold text-slate-800">
                 {{ i18n.pick(user.name) }}
               </span>
@@ -127,11 +132,22 @@ interface NavItem {
 export class NavbarComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
+  private readonly clinicService = inject(ClinicService);
   private readonly db = inject(MockDatabaseService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   readonly currentUser = this.auth.currentUser;
+
+  readonly avatarUrl = computed(() => {
+    const user = this.currentUser();
+    if (!user) return undefined;
+    if (user.avatarUrl) return user.avatarUrl;
+    if (user.doctorId) {
+      return this.clinicService.getDoctorById(user.doctorId)?.avatarUrl;
+    }
+    return undefined;
+  });
 
   readonly navItems = computed<NavItem[]>(() => {
     const user = this.currentUser();
@@ -142,7 +158,8 @@ export class NavbarComponent {
         return [
           { labelKey: 'nav.explore', route: '/patient/explore' },
           { labelKey: 'nav.myAppointments', route: '/patient/appointments' },
-          { labelKey: 'nav.myRecords', route: '/patient/records' }
+          { labelKey: 'nav.myRecords', route: '/patient/records' },
+          { labelKey: 'nav.myProfile', route: '/patient/profile' }
         ];
       case 'private_doctor':
         return [

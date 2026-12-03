@@ -8,3 +8,4 @@ export * from './appointment.service';
 export * from './prescription.service';
 export * from './attachment.service';
 export * from './staff.service';
+export * from './review.service';

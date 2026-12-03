@@ -21,10 +21,21 @@ export interface DaySchedule {
   breakEnd?: string;
 }
 
+export interface VariableDateSchedule {
+  id: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // "12:00"
+  endTime: string;   // "20:00"
+  breakStart?: string;
+  breakEnd?: string;
+  note?: string;
+}
+
 export interface DoctorScheduleConfig {
   doctorId: string;
   slotDurationMinutes: 15 | 20 | 30 | 45 | 60;
-  weeklyDays: DaySchedule[];
+  weeklyDays: DaySchedule[]; // Fixed recurring weekly days
+  variableDates: VariableDateSchedule[]; // Custom / variable dates (add/edit/delete)
   blockedDates: string[]; // YYYY-MM-DD
   policy: CancellationPolicy;
 }
@@ -34,6 +45,13 @@ export interface TimeSlot {
   isAvailable: boolean;
   isPast: boolean;
   isBooked: boolean;
+}
+
+export interface AvailableDateOption {
+  date: string; // YYYY-MM-DD
+  availableCount: number;
+  source: 'fixed' | 'variable';
+  note?: string;
 }
 
 export interface Clinic {
@@ -69,8 +87,21 @@ export interface DoctorProfile {
   rating: number;
   reviewCount: number;
   avatarColor: string;
+  avatarUrl?: string;
   qualifications: LocalizedText[];
   languages: string[];
   acceptsOnlinePayment: boolean;
   acceptsClinicPayment: boolean;
+}
+
+export interface DoctorReview {
+  id: string;
+  doctorId: string;
+  appointmentId: string;
+  patientId: string;
+  patientName: string;
+  patientAvatarUrl?: string;
+  rating: number; // 1..5
+  comment: string;
+  createdAt: string;
 }

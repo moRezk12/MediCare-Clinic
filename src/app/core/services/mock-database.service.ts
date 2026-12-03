@@ -3,6 +3,7 @@ import {
   Appointment,
   Clinic,
   DoctorProfile,
+  DoctorReview,
   DoctorScheduleConfig,
   MedicalAttachment,
   Prescription,
@@ -20,6 +21,7 @@ export interface MockDbState {
   appointments: Appointment[];
   prescriptions: Prescription[];
   attachments: MedicalAttachment[];
+  reviews: DoctorReview[];
 }
 
 function formatYmd(date: Date): string {
@@ -50,7 +52,7 @@ function makeSampleSvgDataUrl(title: string, subtitle: string, bg: string, accen
 @Injectable({ providedIn: 'root' })
 export class MockDatabaseService {
   private readonly storage = inject(StorageService);
-  private readonly STORAGE_KEY = 'db_state_v1';
+  private readonly STORAGE_KEY = 'db_state_v2';
   readonly state = signal<MockDbState>(this.loadOrSeed());
 
   private loadOrSeed(): MockDbState {
@@ -80,13 +82,21 @@ export class MockDatabaseService {
     const todayStr = formatYmd(now);
     const tomorrowStr = formatYmd(addDays(now, 1));
     const dayAfterStr = formatYmd(addDays(now, 2));
+    const threeDaysStr = formatYmd(addDays(now, 3));
     const yesterdayStr = formatYmd(addDays(now, -2));
     const lastWeekStr = formatYmd(addDays(now, -7));
 
-    // Near-term time (~1 hour from now) to demonstrate the 2-hour lock rule cleanly
+    // Near-term time (~65 min from now) to demonstrate the 2-hour lock rule cleanly
     const soonDate = new Date(now.getTime() + 65 * 60 * 1000);
     const soonDateStr = formatYmd(soonDate);
     const soonTimeStr = `${String(soonDate.getHours()).padStart(2, '0')}:${soonDate.getMinutes() >= 30 ? '30' : '00'}`;
+
+    const sampleHistoryReportUrl = makeSampleSvgDataUrl(
+      'Previous ECG & Blood Pressure Log',
+      'Patient Medical History Record - 2025',
+      '#f8fafc',
+      '#0284c7'
+    );
 
     const specialties: Specialty[] = [
       { id: 'spec_cardio', name: { ar: 'أمراض القلب والأوعية', en: 'Cardiology' }, icon: 'heart' },
@@ -105,6 +115,19 @@ export class MockDatabaseService {
         phone: '01012345678',
         password: '123456',
         role: 'patient',
+        medicalHistoryText:
+          'ارتفاع بسيط في ضغط الدم منذ عامين (يتناول Concor 5mg). لا توجد حساسية دوائية معروفة. عملية زائدة دودية سابقة 2019.',
+        medicalHistoryFiles: [
+          {
+            id: 'mh_1',
+            title: 'تقرير رسم قلب سابق وتاريخ الضغط',
+            fileName: 'previous-ecg-history.svg',
+            mimeType: 'image/svg+xml',
+            fileSizeBytes: 18420,
+            dataUrl: sampleHistoryReportUrl,
+            uploadedAt: lastWeekStr
+          }
+        ],
         isActive: true,
         createdAt: lastWeekStr
       },
@@ -115,6 +138,8 @@ export class MockDatabaseService {
         phone: '01122334455',
         password: '123456',
         role: 'patient',
+        medicalHistoryText: 'حساسية موسمية بالصدر.',
+        medicalHistoryFiles: [],
         isActive: true,
         createdAt: lastWeekStr
       },
@@ -236,7 +261,7 @@ export class MockDatabaseService {
         phone: '01099887766',
         logoColor: 'from-teal-500 to-emerald-600',
         rating: 4.9,
-        reviewCount: 214,
+        reviewCount: 2,
         acceptsOnlinePayment: true,
         acceptsClinicPayment: true,
         ownerUserId: 'u_priv_doc_1',
@@ -256,7 +281,7 @@ export class MockDatabaseService {
         phone: '01055443322',
         logoColor: 'from-rose-500 to-pink-600',
         rating: 4.8,
-        reviewCount: 162,
+        reviewCount: 1,
         acceptsOnlinePayment: true,
         acceptsClinicPayment: true,
         ownerUserId: 'u_priv_doc_2',
@@ -276,7 +301,7 @@ export class MockDatabaseService {
         phone: '19888',
         logoColor: 'from-sky-500 to-indigo-600',
         rating: 4.9,
-        reviewCount: 485,
+        reviewCount: 2,
         acceptsOnlinePayment: true,
         acceptsClinicPayment: true,
         ownerUserId: 'u_grp_admin_1',
@@ -302,7 +327,7 @@ export class MockDatabaseService {
         currency: 'EGP',
         experienceYears: 15,
         rating: 4.9,
-        reviewCount: 214,
+        reviewCount: 2,
         avatarColor: 'bg-teal-600',
         qualifications: [
           { ar: 'دكتوراه أمراض القلب - جامعة القاهرة', en: 'PhD in Cardiology - Cairo University' },
@@ -328,7 +353,7 @@ export class MockDatabaseService {
         currency: 'EGP',
         experienceYears: 11,
         rating: 4.8,
-        reviewCount: 162,
+        reviewCount: 1,
         avatarColor: 'bg-rose-600',
         qualifications: [
           { ar: 'ماجستير ودكتوراه الجلدية - عين شمس', en: 'MSc & MD Dermatology - Ain Shams Univ.' }
@@ -353,7 +378,7 @@ export class MockDatabaseService {
         currency: 'EGP',
         experienceYears: 14,
         rating: 4.9,
-        reviewCount: 198,
+        reviewCount: 1,
         avatarColor: 'bg-sky-600',
         qualifications: [
           { ar: 'زمالة جراحة العظام - ألمانيا', en: 'Orthopedic Surgery Fellowship - Germany' }
@@ -378,7 +403,7 @@ export class MockDatabaseService {
         currency: 'EGP',
         experienceYears: 9,
         rating: 4.9,
-        reviewCount: 173,
+        reviewCount: 1,
         avatarColor: 'bg-indigo-600',
         qualifications: [
           { ar: 'ماجستير طب الأطفال - جامعة الإسكندرية', en: 'MSc Pediatrics - Alexandria University' }
@@ -403,7 +428,7 @@ export class MockDatabaseService {
         currency: 'EGP',
         experienceYears: 12,
         rating: 4.7,
-        reviewCount: 114,
+        reviewCount: 0,
         avatarColor: 'bg-amber-600',
         qualifications: [
           { ar: 'دكتوراه الباطنة العامة - القصر العيني', en: 'MD Internal Medicine - Kasr Al-Ainy' }
@@ -414,20 +439,48 @@ export class MockDatabaseService {
       }
     ];
 
+    // Fixed weekly days (e.g., Sat & Tue open by default + other days configurable)
     const defaultWeekly = [
       { dayOfWeek: 0, isOpen: true, startTime: '10:00', endTime: '18:00', breakStart: '14:00', breakEnd: '15:00' },
-      { dayOfWeek: 1, isOpen: true, startTime: '10:00', endTime: '18:00', breakStart: '14:00', breakEnd: '15:00' },
-      { dayOfWeek: 2, isOpen: true, startTime: '10:00', endTime: '18:00', breakStart: '14:00', breakEnd: '15:00' },
-      { dayOfWeek: 3, isOpen: true, startTime: '10:00', endTime: '18:00', breakStart: '14:00', breakEnd: '15:00' },
-      { dayOfWeek: 4, isOpen: true, startTime: '10:00', endTime: '18:00', breakStart: '14:00', breakEnd: '15:00' },
-      { dayOfWeek: 5, isOpen: true, startTime: '12:00', endTime: '17:00' },
+      { dayOfWeek: 1, isOpen: false, startTime: '10:00', endTime: '18:00' },
+      { dayOfWeek: 2, isOpen: true, startTime: '11:00', endTime: '19:00', breakStart: '14:30', breakEnd: '15:30' },
+      { dayOfWeek: 3, isOpen: false, startTime: '10:00', endTime: '18:00' },
+      { dayOfWeek: 4, isOpen: true, startTime: '10:00', endTime: '17:00' },
+      { dayOfWeek: 5, isOpen: false, startTime: '12:00', endTime: '17:00' },
       { dayOfWeek: 6, isOpen: true, startTime: '10:00', endTime: '16:00' }
     ];
 
-    const schedules: DoctorScheduleConfig[] = doctors.map((d) => ({
+    const schedules: DoctorScheduleConfig[] = doctors.map((d, idx) => ({
       doctorId: d.id,
       slotDurationMinutes: 30,
       weeklyDays: defaultWeekly.map((day) => ({ ...day })),
+      variableDates:
+        idx === 0
+          ? [
+              {
+                id: 'var_1',
+                date: tomorrowStr,
+                startTime: '11:00',
+                endTime: '20:00',
+                note: 'عيادة مسائية إضافية (ميعاد متغير)'
+              },
+              {
+                id: 'var_2',
+                date: threeDaysStr,
+                startTime: '16:00',
+                endTime: '21:00',
+                note: 'فترة مسائية خاصة'
+              }
+            ]
+          : [
+              {
+                id: `var_doc_${idx}`,
+                date: tomorrowStr,
+                startTime: '10:00',
+                endTime: '18:00',
+                note: 'ميعاد متاح غداً'
+              }
+            ],
       blockedDates: [],
       policy: {
         minHoursBeforeCancel: 2,
@@ -456,6 +509,7 @@ export class MockDatabaseService {
         patientId: 'u_patient_1',
         appointmentId: 'appt_1',
         doctorId: 'doc_1',
+        uploadedByRole: 'patient',
         category: 'xray',
         title: 'أشعة على الصدر (Chest X-Ray)',
         fileName: 'chest-xray-kareem.svg',
@@ -512,6 +566,39 @@ export class MockDatabaseService {
         fileName: 'rx-orthopedics-scan.svg',
         mimeType: 'image/svg+xml',
         issuedAt: lastWeekStr
+      }
+    ];
+
+    const reviews: DoctorReview[] = [
+      {
+        id: 'rev_1',
+        doctorId: 'doc_1',
+        appointmentId: 'appt_past_1',
+        patientId: 'u_patient_1',
+        patientName: 'كريم محمود السيد',
+        rating: 5,
+        comment: 'دكتور ممتاز جداً ومستمع جيد وبيشرح الحالة بالتفصيل، العيادة منظمة والميعاد مضبوط.',
+        createdAt: yesterdayStr
+      },
+      {
+        id: 'rev_2',
+        doctorId: 'doc_1',
+        appointmentId: 'appt_seed_rev',
+        patientId: 'u_patient_2',
+        patientName: 'نورا حسام الدين',
+        rating: 5,
+        comment: 'تشخيص دقيق واهتمام رائع بالمريض ومتابعة مستمرة بعد الكشف.',
+        createdAt: lastWeekStr
+      },
+      {
+        id: 'rev_3',
+        doctorId: 'doc_3',
+        appointmentId: 'appt_past_2',
+        patientId: 'u_patient_1',
+        patientName: 'كريم محمود السيد',
+        rating: 5,
+        comment: 'استشاري متمكن جداً في إصابات الملاعب، العلاج جاب نتيجة سريعة.',
+        createdAt: lastWeekStr
       }
     ];
 
@@ -652,6 +739,7 @@ export class MockDatabaseService {
         paymentRef: 'TXN-770122',
         attachmentIds: [],
         prescriptionId: 'rx_1',
+        reviewId: 'rev_1',
         queueNumber: 3,
         createdAt: yesterdayStr,
         updatedAt: yesterdayStr
@@ -681,6 +769,7 @@ export class MockDatabaseService {
         paymentRef: 'CASH-198',
         attachmentIds: [],
         prescriptionId: 'rx_2',
+        reviewId: 'rev_3',
         queueNumber: 5,
         createdAt: lastWeekStr,
         updatedAt: lastWeekStr
@@ -695,7 +784,8 @@ export class MockDatabaseService {
       schedules,
       appointments,
       prescriptions,
-      attachments
+      attachments,
+      reviews
     };
   }
 }

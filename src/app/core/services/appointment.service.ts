@@ -1,4 +1,4 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import {
   Appointment,
   AppointmentStatus,
@@ -15,12 +15,10 @@ import { ClinicService } from './clinic.service';
 
 @Injectable({ providedIn: 'root' })
 export class AppointmentService implements IAppointmentRepository {
-  readonly appointments = computed(() => this.db.state().appointments);
+  private readonly db = inject(MockDatabaseService);
+  private readonly clinicService = inject(ClinicService);
 
-  constructor(
-    private readonly db: MockDatabaseService,
-    private readonly clinicService: ClinicService
-  ) {}
+  readonly appointments = computed(() => this.db.state().appointments);
 
   getAll(): Appointment[] {
     return this.appointments();
@@ -81,6 +79,7 @@ export class AppointmentService implements IAppointmentRepository {
       patientId: request.patientId,
       appointmentId: apptId,
       doctorId: doctor.id,
+      uploadedByRole: 'patient',
       category: att.category,
       title: att.title,
       fileName: att.fileName,

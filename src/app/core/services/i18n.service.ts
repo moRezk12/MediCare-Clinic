@@ -82,6 +82,7 @@ const DICTIONARY: Record<string, LocalizedText> = {
   'nav.explore': { ar: 'حجز عيادة أو دكتور', en: 'Book Clinic / Doctor' },
   'nav.myAppointments': { ar: 'حجوزاتي', en: 'My Appointments' },
   'nav.myRecords': { ar: 'الأشعة والتحاليل والروشتات', en: 'Scans, Labs & Rx' },
+  'nav.myProfile': { ar: 'ملفي وتاريخي المرضي', en: 'Profile & Medical History' },
   'nav.docAppointments': { ar: 'الحجوزات والمرضى', en: 'Appointments' },
   'nav.docSchedule': { ar: 'المواعيد والسياسات', en: 'Schedule & Policy' },
   'nav.docProfile': { ar: 'البروفايل الشخصي', en: 'Doctor Profile' },
@@ -190,7 +191,30 @@ const DICTIONARY: Record<string, LocalizedText> = {
   'att.lab': { ar: 'تحاليل معملية', en: 'Lab Test' },
   'att.report': { ar: 'تقرير طبي', en: 'Medical Report' },
   'att.uploadTitle': { ar: 'رفع ملف طبي (صورة أو PDF)', en: 'Upload Medical File (Image or PDF)' },
-  'att.titlePlaceholder': { ar: 'مثال: أشعة على الصدر أو تحليل CBC', en: 'e.g. Chest X-Ray or CBC Lab' }
+  'att.uploadMultiTitle': { ar: 'رفع ملفات (أشعة / تحاليل معاً)', en: 'Upload Files (Scans / Labs)' },
+  'att.titlePlaceholder': { ar: 'مثال: أشعة على الصدر أو تحليل CBC', en: 'e.g. Chest X-Ray or CBC Lab' },
+
+  // Medical History
+  'medHistory.title': { ar: 'التاريخ المرضي (أمراض مزمنة / حساسية / عمليات)', en: 'Medical History (Chronic / Allergies / Surgeries)' },
+  'medHistory.placeholder': { ar: 'اكتب أي أمراض مزمنة أو حساسية أو أدوية حالية ليراها الطبيب عند الحجز...', en: 'Describe any chronic conditions, allergies, or medications...' },
+  'medHistory.uploadHint': { ar: 'أو ارفع صور تقارير/تحاليل سابقة:', en: 'Or upload previous medical reports/images:' },
+  'medHistory.uploadBtn': { ar: 'رفع صور التاريخ المرضي', en: 'Upload History Files' },
+  'medHistory.viewPatientHistory': { ar: 'التاريخ المرضي للمريض', en: 'Patient Medical History' },
+
+  // Schedule & Booking extras
+  'book.onlyAvailableDates': { ar: 'متاح الحجز في الأيام المفتوحة لدى الطبيب فقط', en: 'Only doctor available dates are selectable' },
+  'sched.fixedDays': { ar: 'المواعيد الأسبوعية الثابتة (تتكرر كل أسبوع)', en: 'Fixed Weekly Recurring Days' },
+  'sched.variableDates': { ar: 'المواعيد المتغيرة (تواريخ محددة - إضافة / تعديل / حذف)', en: 'Variable / Custom Dates (Add / Edit / Delete)' },
+  'doc.attachWithRx': { ar: 'إرفاق أشعة أو تحاليل مع الروشتة (اختياري - متعدد)', en: 'Attach X-Rays or Labs with Prescription (Optional)' },
+
+  // Reviews & Feedback
+  'review.reviewsCount': { ar: 'تقييم', en: 'reviews' },
+  'review.patientFeedback': { ar: 'تقييمات وآراء المرضى', en: 'Patient Reviews & Feedback' },
+  'review.noReviewsYet': { ar: 'لا توجد تقييمات بعد لهذا الطبيب', en: 'No reviews yet for this doctor' },
+  'review.viewProfile': { ar: 'البروفايل والتقييمات', en: 'Profile & Reviews' },
+  'review.rateDoctor': { ar: 'تقييم الطبيب بعد الكشف', en: 'Rate & Review Doctor' },
+  'review.commentPlaceholder': { ar: 'اكتب تجربتك ورأيك في الكشف والطبيب...', en: 'Share your feedback about this visit...' },
+  'review.submitBtn': { ar: 'إرسال التقييم', en: 'Submit Feedback' }
 };
 
 @Injectable({ providedIn: 'root' })

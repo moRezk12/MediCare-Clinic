@@ -7,8 +7,10 @@ import {
   UserAccount
 } from './auth.models';
 import {
+  AvailableDateOption,
   Clinic,
   DoctorProfile,
+  DoctorReview,
   DoctorScheduleConfig,
   Specialty,
   TimeSlot
@@ -41,6 +43,8 @@ export interface IAuthRepository {
   register(payload: RegisterPayload): Promise<AuthSession>;
   logout(): Promise<void>;
   getCurrentSession(): AuthSession | null;
+  updateUserProfile(userId: string, patch: Partial<UserAccount>): Promise<UserAccount>;
+  getUserById(userId: string): UserAccount | undefined;
 }
 
 export interface IClinicRepository {
@@ -53,8 +57,22 @@ export interface IClinicRepository {
   updateDoctorProfile(doctorId: string, patch: Partial<DoctorProfile>): Promise<DoctorProfile>;
   getScheduleConfig(doctorId: string): DoctorScheduleConfig;
   updateScheduleConfig(config: DoctorScheduleConfig): Promise<DoctorScheduleConfig>;
+  getAvailableDates(doctorId: string, daysAhead?: number): AvailableDateOption[];
   getAvailableSlots(doctorId: string, date: string): TimeSlot[];
   addDoctorToGroup(clinicId: string, doctor: Omit<DoctorProfile, 'id'>): Promise<DoctorProfile>;
+}
+
+export interface IReviewRepository {
+  getReviewsByDoctor(doctorId: string): DoctorReview[];
+  submitReview(payload: {
+    appointmentId: string;
+    doctorId: string;
+    patientId: string;
+    patientName: string;
+    patientAvatarUrl?: string;
+    rating: number;
+    comment: string;
+  }): Promise<DoctorReview>;
 }
 
 export interface IAppointmentRepository {
@@ -105,6 +123,7 @@ export interface IStaffRepository {
 
 export const AUTH_REPOSITORY = new InjectionToken<IAuthRepository>('AUTH_REPOSITORY');
 export const CLINIC_REPOSITORY = new InjectionToken<IClinicRepository>('CLINIC_REPOSITORY');
+export const REVIEW_REPOSITORY = new InjectionToken<IReviewRepository>('REVIEW_REPOSITORY');
 export const APPOINTMENT_REPOSITORY = new InjectionToken<IAppointmentRepository>('APPOINTMENT_REPOSITORY');
 export const PRESCRIPTION_REPOSITORY = new InjectionToken<IPrescriptionRepository>('PRESCRIPTION_REPOSITORY');
 export const ATTACHMENT_REPOSITORY = new InjectionToken<IAttachmentRepository>('ATTACHMENT_REPOSITORY');

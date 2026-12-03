@@ -26,7 +26,24 @@ export interface Prescription {
   fileUrl?: string; // Base64 data URL or remote URL when backend is connected
   fileName?: string;
   mimeType?: string;
+  attachedScanIds?: string[]; // X-rays / labs uploaded together with the prescription by doctor
   issuedAt: string;
+}
+
+export type AttachmentCategory = 'xray' | 'lab' | 'report';
+
+export interface UploadAttachmentPayload {
+  patientId: string;
+  appointmentId?: string;
+  doctorId?: string;
+  uploadedByRole?: 'patient' | 'doctor';
+  category: AttachmentCategory;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  dataUrl: string;
+  notes?: string;
 }
 
 export interface CreatePrescriptionPayload {
@@ -42,15 +59,15 @@ export interface CreatePrescriptionPayload {
   fileUrl?: string;
   fileName?: string;
   mimeType?: string;
+  additionalAttachments?: Array<Omit<UploadAttachmentPayload, 'patientId' | 'appointmentId' | 'doctorId'>>;
 }
-
-export type AttachmentCategory = 'xray' | 'lab' | 'report';
 
 export interface MedicalAttachment {
   id: string;
   patientId: string;
   appointmentId?: string;
   doctorId?: string;
+  uploadedByRole: 'patient' | 'doctor';
   category: AttachmentCategory;
   title: string;
   fileName: string;
@@ -59,17 +76,4 @@ export interface MedicalAttachment {
   dataUrl: string;
   notes?: string;
   uploadedAt: string;
-}
-
-export interface UploadAttachmentPayload {
-  patientId: string;
-  appointmentId?: string;
-  doctorId?: string;
-  category: AttachmentCategory;
-  title: string;
-  fileName: string;
-  mimeType: string;
-  fileSizeBytes: number;
-  dataUrl: string;
-  notes?: string;
 }

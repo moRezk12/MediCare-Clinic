@@ -1,7 +1,8 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import {
   CreatePrescriptionPayload,
   IPrescriptionRepository,
+  MedicalAttachment,
   Prescription
 } from '../models';
 import { MockDatabaseService } from './mock-database.service';
@@ -9,12 +10,10 @@ import { ClinicService } from './clinic.service';
 
 @Injectable({ providedIn: 'root' })
 export class PrescriptionService implements IPrescriptionRepository {
-  readonly prescriptions = computed(() => this.db.state().prescriptions);
+  private readonly db = inject(MockDatabaseService);
+  private readonly clinicService = inject(ClinicService);
 
-  constructor(
-    private readonly db: MockDatabaseService,
-    private readonly clinicService: ClinicService
-  ) {}
+  readonly prescriptions = computed(() => this.db.state().prescriptions);
 
   getByPatient(patientId: string): Prescription[] {
     return this.prescriptions().filter((p) => p.patientId === patientId);
@@ -32,6 +31,25 @@ export class PrescriptionService implements IPrescriptionRepository {
     const doctor = this.clinicService.getDoctorById(payload.doctorId);
     const clinic = doctor ? this.clinicService.getClinicById(doctor.clinicId) : undefined;
     const rxId = `rx_${Date.now()}`;
+    const nowIso = new Date().toISOString();
+
+    const doctorAttachments: MedicalAttachment[] = (payload.additionalAttachments ?? []).map(
+      (att, idx) => ({
+        id: `att_doc_${Date.now()}_${idx}`,
+        patientId: payload.patientId,
+        appointmentId: payload.appointmentId,
+        doctorId: payload.doctorId,
+        uploadedByRole: 'doctor',
+        category: att.category,
+        title: att.title,
+        fileName: att.fileName,
+        mimeType: att.mimeType,
+        fileSizeBytes: att.fileSizeBytes,
+        dataUrl: att.dataUrl,
+        notes: att.notes,
+        uploadedAt: nowIso
+      })
+    );
 
     const rx: Prescription = {
       id: rxId,
@@ -49,11 +67,13 @@ export class PrescriptionService implements IPrescriptionRepository {
       fileUrl: payload.fileUrl,
       fileName: payload.fileName,
       mimeType: payload.mimeType,
-      issuedAt: new Date().toISOString().slice(0, 10)
+      attachedScanIds: doctorAttachments.map((a) => a.id),
+      issuedAt: nowIso.slice(0, 10)
     };
 
     this.db.commit((s) => ({
       ...s,
+      attachments: [...doctorAttachments, ...s.attachments],
       prescriptions: [
         rx,
         ...s.prescriptions.filter((existing) => existing.appointmentId !== payload.appointmentId)
@@ -63,10 +83,12 @@ export class PrescriptionService implements IPrescriptionRepository {
           ? {
               ...a,
               prescriptionId: rxId,
-              status: a.status === 'confirmed' || a.status === 'in_progress' || a.status === 'checked_in'
-                ? 'completed'
-                : a.status,
-              updatedAt: new Date().toISOString()
+              attachmentIds: [...a.attachmentIds, ...doctorAttachments.map((d) => d.id)],
+              status:
+                a.status === 'confirmed' || a.status === 'in_progress' || a.status === 'checked_in'
+                  ? 'completed'
+                  : a.status,
+              updatedAt: nowIso
             }
           : a
       )

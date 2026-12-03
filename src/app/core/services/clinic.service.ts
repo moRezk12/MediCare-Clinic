@@ -1,5 +1,6 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import {
+  AvailableDateOption,
   Clinic,
   DoctorProfile,
   DoctorScheduleConfig,
@@ -12,11 +13,11 @@ import { MockDatabaseService } from './mock-database.service';
 
 @Injectable({ providedIn: 'root' })
 export class ClinicService implements IClinicRepository {
+  private readonly db = inject(MockDatabaseService);
+
   readonly specialties = computed(() => this.db.state().specialties);
   readonly clinics = computed(() => this.db.state().clinics);
   readonly doctors = computed(() => this.db.state().doctors);
-
-  constructor(private readonly db: MockDatabaseService) {}
 
   getSpecialties(): Specialty[] {
     return this.specialties();
@@ -57,7 +58,13 @@ export class ClinicService implements IClinicRepository {
         if (d.id !== doctorId) return d;
         updated = { ...d, ...patch };
         return updated;
-      })
+      }),
+      // Sync doctor avatarUrl back to their UserAccount if changed
+      users: s.users.map((u) =>
+        u.doctorId === doctorId && patch.avatarUrl !== undefined
+          ? { ...u, avatarUrl: patch.avatarUrl }
+          : u
+      )
     }));
     if (!updated) throw new Error('DOCTOR_NOT_FOUND');
     return updated;
@@ -79,16 +86,22 @@ export class ClinicService implements IClinicRepository {
 
   getScheduleConfig(doctorId: string): DoctorScheduleConfig {
     const found = this.db.state().schedules.find((sc) => sc.doctorId === doctorId);
-    if (found) return found;
+    if (found) {
+      return {
+        ...found,
+        variableDates: found.variableDates ?? []
+      };
+    }
     return {
       doctorId,
       slotDurationMinutes: 30,
       weeklyDays: [0, 1, 2, 3, 4, 5, 6].map((d) => ({
         dayOfWeek: d,
-        isOpen: d !== 5,
+        isOpen: d === 2 || d === 6,
         startTime: '10:00',
         endTime: '18:00'
       })),
+      variableDates: [],
       blockedDates: [],
       policy: { minHoursBeforeCancel: 2, minHoursBeforeReschedule: 2, allowPatientReschedule: true }
     };
@@ -105,6 +118,57 @@ export class ClinicService implements IClinicRepository {
     return config;
   }
 
+  /**
+   * Returns only valid upcoming dates (combining Fixed weekly days & Variable specific dates)
+   * that have at least 1 open slot. Used so patients pick from real doctor availability only.
+   */
+  getAvailableDates(doctorId: string, daysAhead = 21): AvailableDateOption[] {
+    const config = this.getScheduleConfig(doctorId);
+    const today = new Date();
+    const dateSet = new Map<string, 'fixed' | 'variable'>();
+
+    for (let i = 0; i < daysAhead; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (config.blockedDates.includes(ymd)) continue;
+
+      const varEntry = config.variableDates?.find((v) => v.date === ymd);
+      if (varEntry) {
+        dateSet.set(ymd, 'variable');
+        continue;
+      }
+      const fixedDay = config.weeklyDays.find((wd) => wd.dayOfWeek === d.getDay());
+      if (fixedDay?.isOpen) {
+        dateSet.set(ymd, 'fixed');
+      }
+    }
+
+    // Also include any variable date beyond daysAhead if it's in the future
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    for (const v of config.variableDates ?? []) {
+      if (v.date >= todayStr && !config.blockedDates.includes(v.date) && !dateSet.has(v.date)) {
+        dateSet.set(v.date, 'variable');
+      }
+    }
+
+    const options: AvailableDateOption[] = [];
+    for (const [dateStr, source] of Array.from(dateSet.entries()).sort(([a], [b]) => a.localeCompare(b))) {
+      const slots = this.getAvailableSlots(doctorId, dateStr);
+      const openCount = slots.filter((s) => s.isAvailable).length;
+      if (openCount > 0) {
+        const varEntry = config.variableDates?.find((v) => v.date === dateStr);
+        options.push({
+          date: dateStr,
+          availableCount: openCount,
+          source,
+          note: varEntry?.note
+        });
+      }
+    }
+    return options;
+  }
+
   getAvailableSlots(doctorId: string, dateStr: string): TimeSlot[] {
     const config = this.getScheduleConfig(doctorId);
     if (config.blockedDates.includes(dateStr)) {
@@ -114,8 +178,22 @@ export class ClinicService implements IClinicRepository {
     const [y, m, d] = dateStr.split('-').map(Number);
     const targetDate = new Date(y, m - 1, d);
     const dayOfWeek = targetDate.getDay();
-    const dayCfg = config.weeklyDays.find((wd) => wd.dayOfWeek === dayOfWeek);
-    if (!dayCfg || !dayCfg.isOpen) {
+
+    // Variable schedule for a specific date takes precedence over fixed weekly schedule
+    const variableCfg = config.variableDates?.find((v) => v.date === dateStr);
+    const fixedCfg = config.weeklyDays.find((wd) => wd.dayOfWeek === dayOfWeek);
+
+    const activeWindow = variableCfg
+      ? {
+          isOpen: true,
+          startTime: variableCfg.startTime,
+          endTime: variableCfg.endTime,
+          breakStart: variableCfg.breakStart,
+          breakEnd: variableCfg.breakEnd
+        }
+      : fixedCfg;
+
+    if (!activeWindow || !activeWindow.isOpen) {
       return [];
     }
 
@@ -128,10 +206,10 @@ export class ClinicService implements IClinicRepository {
         .map((a) => a.time)
     );
 
-    const startMins = this.toMinutes(dayCfg.startTime);
-    const endMins = this.toMinutes(dayCfg.endTime);
-    const breakStart = dayCfg.breakStart ? this.toMinutes(dayCfg.breakStart) : null;
-    const breakEnd = dayCfg.breakEnd ? this.toMinutes(dayCfg.breakEnd) : null;
+    const startMins = this.toMinutes(activeWindow.startTime);
+    const endMins = this.toMinutes(activeWindow.endTime);
+    const breakStart = activeWindow.breakStart ? this.toMinutes(activeWindow.breakStart) : null;
+    const breakEnd = activeWindow.breakEnd ? this.toMinutes(activeWindow.breakEnd) : null;
     const step = config.slotDurationMinutes;
 
     const now = new Date();
@@ -193,10 +271,11 @@ export class ClinicService implements IClinicRepository {
           slotDurationMinutes: 30,
           weeklyDays: [0, 1, 2, 3, 4, 5, 6].map((day) => ({
             dayOfWeek: day,
-            isOpen: day !== 5,
+            isOpen: day === 2 || day === 6,
             startTime: '10:00',
             endTime: '18:00'
           })),
+          variableDates: [],
           blockedDates: [],
           policy: { minHoursBeforeCancel: 2, minHoursBeforeReschedule: 2, allowPatientReschedule: true }
         }

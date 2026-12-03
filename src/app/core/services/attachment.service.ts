@@ -1,4 +1,4 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import {
   IAttachmentRepository,
   MedicalAttachment,
@@ -8,9 +8,8 @@ import { MockDatabaseService } from './mock-database.service';
 
 @Injectable({ providedIn: 'root' })
 export class AttachmentService implements IAttachmentRepository {
+  private readonly db = inject(MockDatabaseService);
   readonly attachments = computed(() => this.db.state().attachments);
-
-  constructor(private readonly db: MockDatabaseService) {}
 
   getByPatient(patientId: string): MedicalAttachment[] {
     return this.attachments().filter((a) => a.patientId === patientId);
@@ -26,6 +25,7 @@ export class AttachmentService implements IAttachmentRepository {
       patientId: payload.patientId,
       appointmentId: payload.appointmentId,
       doctorId: payload.doctorId,
+      uploadedByRole: payload.uploadedByRole ?? 'patient',
       category: payload.category,
       title: payload.title,
       fileName: payload.fileName,

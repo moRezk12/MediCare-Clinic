@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DoctorProfile } from '../../core/models';
-import { AuthService, ClinicService, I18nService, ToastService } from '../../core/services';
+import { AuthService, ClinicService, I18nService, ReviewService, ToastService } from '../../core/services';
+import { readFileAsDataUrl } from '../../core/utils/file-reader.util';
 
 @Component({
   selector: 'app-doctor-profile',
@@ -22,16 +23,35 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
         </div>
 
         <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-          <div class="flex items-center gap-4 pb-4 border-b border-slate-100">
-            <div class="flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-extrabold text-white" [class]="doc.avatarColor">
-              {{ i18n.pick(doc.name).slice(0, 2) }}
-            </div>
-            <div>
+          <div class="flex flex-wrap items-center gap-4 pb-4 border-b border-slate-100">
+            @if (doc.avatarUrl) {
+              <img [src]="doc.avatarUrl" alt="Doctor Avatar" class="h-20 w-20 rounded-2xl object-cover border-2 border-teal-200 shadow-xs" />
+            } @else {
+              <div class="flex h-20 w-20 items-center justify-center rounded-2xl text-2xl font-extrabold text-white" [class]="doc.avatarColor">
+                {{ i18n.pick(doc.name).slice(0, 2) }}
+              </div>
+            }
+            <div class="space-y-1.5">
               <span class="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700">
                 {{ i18n.t('mode.' + doc.mode) }}
               </span>
-              <h2 class="text-lg font-extrabold text-slate-900 mt-1">{{ i18n.pick(doc.name) }}</h2>
-              <p class="text-xs text-slate-500">★ {{ doc.rating }} ({{ doc.reviewCount }})</p>
+              <h2 class="text-lg font-extrabold text-slate-900">{{ i18n.pick(doc.name) }}</h2>
+              <p class="text-xs text-slate-500">★ {{ doc.rating }} ({{ doc.reviewCount }} {{ i18n.t('review.reviewsCount') }})</p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label class="rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">
+                  {{ i18n.lang() === 'ar' ? 'تغيير الصورة الشخصية' : 'Upload / Change Photo' }}
+                  <input type="file" accept="image/*" class="hidden" (change)="onAvatarChange($event)" />
+                </label>
+                @if (doc.avatarUrl) {
+                  <button
+                    type="button"
+                    (click)="doc.avatarUrl = undefined"
+                    class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 cursor-pointer"
+                  >
+                    {{ i18n.lang() === 'ar' ? 'استعادة الافتراضية' : 'Reset Default' }}
+                  </button>
+                }
+              </div>
             </div>
           </div>
 
@@ -98,6 +118,29 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
             </label>
           </div>
         </div>
+
+        <!-- Patient Reviews & Feedback -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">
+            {{ i18n.t('review.patientFeedback') }} ({{ reviews().length }})
+          </h2>
+          <div class="space-y-3">
+            @for (rev of reviews(); track rev.id) {
+              <div class="rounded-2xl border border-slate-200 p-4 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-extrabold text-slate-900">{{ rev.patientName }}</span>
+                  <span class="text-xs font-bold text-amber-500">
+                    {{ '★'.repeat(rev.rating) }}{{ '☆'.repeat(5 - rev.rating) }}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">{{ rev.comment }}</p>
+                <p class="text-[10px] text-slate-400">{{ rev.createdAt }}</p>
+              </div>
+            } @empty {
+              <p class="text-xs text-slate-500">{{ i18n.t('review.noReviewsYet') }}</p>
+            }
+          </div>
+        </div>
       }
     </div>
   `
@@ -106,10 +149,16 @@ export class DoctorProfileComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly clinicService = inject(ClinicService);
+  private readonly reviewService = inject(ReviewService);
   private readonly toast = inject(ToastService);
 
   readonly specialties = this.clinicService.specialties;
   readonly profile = signal<DoctorProfile | null>(null);
+
+  readonly reviews = computed(() => {
+    const docId = this.auth.currentUser()?.doctorId;
+    return docId ? this.reviewService.getReviewsByDoctor(docId) : [];
+  });
 
   ngOnInit(): void {
     const docId = this.auth.currentUser()?.doctorId;
@@ -118,6 +167,13 @@ export class DoctorProfileComponent implements OnInit {
     if (found) {
       this.profile.set(JSON.parse(JSON.stringify(found)));
     }
+  }
+
+  async onAvatarChange(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const doc = this.profile();
+    if (!file || !doc) return;
+    doc.avatarUrl = await readFileAsDataUrl(file);
   }
 
   async save(): Promise<void> {

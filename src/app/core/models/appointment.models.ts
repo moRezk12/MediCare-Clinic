@@ -38,6 +38,7 @@ export interface Appointment {
   paymentRef?: string;
   attachmentIds: string[];
   prescriptionId?: string;
+  reviewId?: string;
   queueNumber?: number;
   cancellationReason?: string;
   cancelledBy?: 'patient' | 'doctor' | 'receptionist';

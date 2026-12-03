@@ -21,6 +21,16 @@ export interface LocalizedText {
   en: string;
 }
 
+export interface MedicalHistoryFile {
+  id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+}
+
 export interface UserAccount {
   id: string;
   name: LocalizedText;
@@ -32,6 +42,8 @@ export interface UserAccount {
   clinicId?: string;
   doctorId?: string;
   permissions?: ReceptionistPermission[];
+  medicalHistoryText?: string;
+  medicalHistoryFiles?: MedicalHistoryFile[];
   isActive: boolean;
   createdAt: string;
 }
@@ -48,6 +60,9 @@ export interface RegisterPayload {
   email: string;
   phone: string;
   password: string;
+  avatarUrl?: string;
+  medicalHistoryText?: string;
+  medicalHistoryFiles?: MedicalHistoryFile[];
   clinicNameAr?: string;
   clinicNameEn?: string;
   specialtyId?: string;

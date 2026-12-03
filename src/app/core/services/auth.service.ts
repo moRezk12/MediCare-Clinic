@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   AuthSession,
   IAuthRepository,
@@ -12,22 +12,20 @@ import { StorageService } from './storage.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService implements IAuthRepository {
+  private readonly db = inject(MockDatabaseService);
+  private readonly storage = inject(StorageService);
   private readonly SESSION_KEY = 'auth_session_v1';
 
   readonly session = signal<AuthSession | null>(null);
   readonly currentUser = computed(() => {
     const sess = this.session();
     if (!sess) return null;
-    // Always sync latest user permissions/profile from DB state
     return this.db.state().users.find((u) => u.id === sess.user.id) ?? sess.user;
   });
 
   readonly isAuthenticated = computed(() => !!this.currentUser());
 
-  constructor(
-    private readonly db: MockDatabaseService,
-    private readonly storage: StorageService
-  ) {
+  constructor() {
     const saved = this.storage.get<AuthSession | null>(this.SESSION_KEY, null);
     if (saved) {
       const exists = this.db.state().users.find((u) => u.id === saved.user.id && u.isActive);
@@ -39,6 +37,31 @@ export class AuthService implements IAuthRepository {
 
   getDemoAccounts(): UserAccount[] {
     return this.db.state().users.filter((u) => u.isActive);
+  }
+
+  getUserById(userId: string): UserAccount | undefined {
+    return this.db.state().users.find((u) => u.id === userId);
+  }
+
+  async updateUserProfile(userId: string, patch: Partial<UserAccount>): Promise<UserAccount> {
+    let updated: UserAccount | undefined;
+    this.db.commit((s) => ({
+      ...s,
+      users: s.users.map((u) => {
+        if (u.id !== userId) return u;
+        updated = { ...u, ...patch };
+        return updated;
+      })
+    }));
+    if (!updated) throw new Error('USER_NOT_FOUND');
+
+    const currentSess = this.session();
+    if (currentSess && currentSess.user.id === userId) {
+      const nextSess = { ...currentSess, user: updated };
+      this.session.set(nextSess);
+      this.storage.set(this.SESSION_KEY, nextSess);
+    }
+    return updated;
   }
 
   async login(credentials: LoginCredentials): Promise<AuthSession> {
@@ -87,6 +110,9 @@ export class AuthService implements IAuthRepository {
         phone: payload.phone.trim(),
         password: payload.password,
         role: 'patient',
+        avatarUrl: payload.avatarUrl,
+        medicalHistoryText: payload.medicalHistoryText?.trim() || undefined,
+        medicalHistoryFiles: payload.medicalHistoryFiles ?? [],
         isActive: true,
         createdAt: nowIso
       };
@@ -120,7 +146,7 @@ export class AuthService implements IAuthRepository {
       phone: payload.phone.trim(),
       logoColor: isPrivate ? 'from-teal-500 to-emerald-600' : 'from-sky-500 to-indigo-600',
       rating: 5.0,
-      reviewCount: 1,
+      reviewCount: 0,
       acceptsOnlinePayment: true,
       acceptsClinicPayment: true,
       ownerUserId: userId,
@@ -137,6 +163,7 @@ export class AuthService implements IAuthRepository {
       phone: payload.phone.trim(),
       password: payload.password,
       role: isPrivate ? 'private_doctor' : 'clinic_admin',
+      avatarUrl: payload.avatarUrl,
       clinicId,
       doctorId,
       isActive: true,
@@ -161,8 +188,9 @@ export class AuthService implements IAuthRepository {
           currency: 'EGP',
           experienceYears: 5,
           rating: 5.0,
-          reviewCount: 1,
+          reviewCount: 0,
           avatarColor: 'bg-teal-600',
+          avatarUrl: payload.avatarUrl,
           qualifications: [],
           languages: ['العربية', 'English'],
           acceptsOnlinePayment: true,
@@ -173,10 +201,11 @@ export class AuthService implements IAuthRepository {
           slotDurationMinutes: 30,
           weeklyDays: [0, 1, 2, 3, 4, 5, 6].map((d) => ({
             dayOfWeek: d,
-            isOpen: d !== 5,
+            isOpen: d === 2 || d === 6,
             startTime: '10:00',
             endTime: '18:00'
           })),
+          variableDates: [],
           blockedDates: [],
           policy: { minHoursBeforeCancel: 2, minHoursBeforeReschedule: 2, allowPatientReschedule: true }
         });

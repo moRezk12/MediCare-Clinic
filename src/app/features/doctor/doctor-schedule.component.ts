@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DoctorScheduleConfig } from '../../core/models';
+import { DoctorScheduleConfig, VariableDateSchedule } from '../../core/models';
 import { AuthService, ClinicService, I18nService, ToastService } from '../../core/services';
 
 @Component({
@@ -63,9 +63,15 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
           </div>
         </div>
 
-        <!-- Weekly Working Hours -->
+        <!-- 1. Fixed Recurring Weekly Schedule -->
         <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-          <h2 class="text-base font-extrabold text-slate-900">{{ i18n.t('sched.weeklyHours') }}</h2>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">{{ i18n.t('sched.fixedDays') }}</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              {{ i18n.lang() === 'ar' ? 'الأيام الثابتة أسبوعياً (مثلاً السبت والثلاثاء تتكرر تلقائياً كل أسبوع)' : 'Fixed weekly recurring days (e.g. Saturday & Tuesday repeat every week)' }}
+            </p>
+          </div>
+
           <div class="divide-y divide-slate-100">
             @for (day of cfg.weeklyDays; track day.dayOfWeek) {
               <div class="py-3.5 grid sm:grid-cols-12 items-center gap-3">
@@ -87,8 +93,8 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
                     <input type="time" [(ngModel)]="day.breakEnd" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs" />
                   </div>
                 } @else {
-                  <span class="sm:col-span-9 text-xs font-semibold text-rose-500">
-                    {{ i18n.lang() === 'ar' ? 'مغلق / إجازة أسبوعية' : 'Closed / Day Off' }}
+                  <span class="sm:col-span-9 text-xs font-semibold text-slate-400">
+                    {{ i18n.lang() === 'ar' ? 'مغلق (يمكنك فتحه كميعاد متغير لتاريخ محدد بالأسفل)' : 'Closed (can still add a variable date below)' }}
                   </span>
                 }
               </div>
@@ -96,7 +102,90 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
           </div>
         </div>
 
-        <!-- Blocked Dates -->
+        <!-- 2. Variable / Custom Dates (Add / Edit / Delete) -->
+        <div class="rounded-3xl border border-sky-200 bg-white p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">{{ i18n.t('sched.variableDates') }}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                {{ i18n.lang() === 'ar' ? 'أضف مواعيد متغيرة لتواريخ محددة، أو عدّل ساعات يوم معين، أو احذفها في أي وقت' : 'Add, edit, or delete custom hours for specific dates' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Add / Edit Variable Form -->
+          <div class="grid sm:grid-cols-12 gap-2.5 rounded-2xl bg-sky-50/70 p-4 border border-sky-200/80 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ i18n.t('book.selectDate') }}</label>
+              <input type="date" [min]="minDate" [(ngModel)]="varForm.date" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ i18n.lang() === 'ar' ? 'من' : 'From' }}</label>
+              <input type="time" [(ngModel)]="varForm.startTime" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ i18n.lang() === 'ar' ? 'إلى' : 'To' }}</label>
+              <input type="time" [(ngModel)]="varForm.endTime" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ i18n.lang() === 'ar' ? 'ملاحظة (اختياري)' : 'Note' }}</label>
+              <input type="text" [(ngModel)]="varForm.note" [placeholder]="i18n.lang() === 'ar' ? 'فترة مسائية إضافية' : 'Extra shift'" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs" />
+            </div>
+            <div class="sm:col-span-2 flex gap-1.5">
+              <button
+                type="button"
+                (click)="saveVariableDate()"
+                class="w-full rounded-xl bg-sky-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-sky-700 cursor-pointer"
+              >
+                {{ editingVarId() ? i18n.t('common.save') : '+ ' + i18n.t('common.add') }}
+              </button>
+              @if (editingVarId()) {
+                <button
+                  type="button"
+                  (click)="cancelVarEdit()"
+                  class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- List of Variable Dates -->
+          <div class="space-y-2">
+            @for (v of cfg.variableDates; track v.id) {
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3">
+                <div>
+                  <span class="rounded-lg bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold text-sky-900">{{ v.date }}</span>
+                  <span class="mx-2 text-xs font-bold text-slate-800">{{ v.startTime }} - {{ v.endTime }}</span>
+                  @if (v.note) {
+                    <span class="text-xs text-slate-500">• {{ v.note }}</span>
+                  }
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="editVariableDate(v)"
+                    class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                  >
+                    {{ i18n.t('common.edit') }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteVariableDate(v.id)"
+                    class="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                  >
+                    {{ i18n.t('common.delete') }}
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="text-xs text-slate-400">{{ i18n.t('common.noData') }}</p>
+            }
+          </div>
+        </div>
+
+        <!-- 3. Blocked Dates -->
         <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
           <h2 class="text-base font-extrabold text-slate-900">{{ i18n.t('sched.blockedDates') }}</h2>
           <div class="flex flex-wrap gap-2">
@@ -133,13 +222,21 @@ export class DoctorScheduleComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly config = signal<DoctorScheduleConfig | null>(null);
+  readonly editingVarId = signal<string | null>(null);
+  readonly minDate = new Date().toISOString().slice(0, 10);
+
   newBlockedDate = '';
+  varForm = {
+    date: '',
+    startTime: '14:00',
+    endTime: '20:00',
+    note: ''
+  };
 
   ngOnInit(): void {
     const docId = this.auth.currentUser()?.doctorId;
     if (!docId) return;
     const loaded = this.clinicService.getScheduleConfig(docId);
-    // Deep clone for clean form editing
     this.config.set(JSON.parse(JSON.stringify(loaded)));
   }
 
@@ -147,6 +244,69 @@ export class DoctorScheduleComponent implements OnInit {
     const ar = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     const en = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     return this.i18n.lang() === 'ar' ? ar[dayOfWeek] : en[dayOfWeek];
+  }
+
+  async saveVariableDate(): Promise<void> {
+    const cfg = this.config();
+    if (!cfg || !this.varForm.date) return;
+
+    const editId = this.editingVarId();
+    if (editId) {
+      cfg.variableDates = cfg.variableDates.map((v) =>
+        v.id === editId
+          ? {
+              ...v,
+              date: this.varForm.date,
+              startTime: this.varForm.startTime,
+              endTime: this.varForm.endTime,
+              note: this.varForm.note.trim() || undefined
+            }
+          : v
+      );
+      this.editingVarId.set(null);
+    } else {
+      cfg.variableDates = [
+        ...cfg.variableDates.filter((v) => v.date !== this.varForm.date),
+        {
+          id: `var_${Date.now()}`,
+          date: this.varForm.date,
+          startTime: this.varForm.startTime,
+          endTime: this.varForm.endTime,
+          note: this.varForm.note.trim() || undefined
+        }
+      ];
+    }
+
+    this.varForm = { date: '', startTime: '14:00', endTime: '20:00', note: '' };
+    await this.clinicService.updateScheduleConfig(cfg);
+    this.toast.success(
+      this.i18n.lang() === 'ar' ? 'تم تحديث الميعاد المتغير' : 'Variable schedule saved'
+    );
+  }
+
+  editVariableDate(v: VariableDateSchedule): void {
+    this.editingVarId.set(v.id);
+    this.varForm = {
+      date: v.date,
+      startTime: v.startTime,
+      endTime: v.endTime,
+      note: v.note || ''
+    };
+  }
+
+  cancelVarEdit(): void {
+    this.editingVarId.set(null);
+    this.varForm = { date: '', startTime: '14:00', endTime: '20:00', note: '' };
+  }
+
+  async deleteVariableDate(id: string): Promise<void> {
+    const cfg = this.config();
+    if (!cfg) return;
+    cfg.variableDates = cfg.variableDates.filter((v) => v.id !== id);
+    await this.clinicService.updateScheduleConfig(cfg);
+    this.toast.info(
+      this.i18n.lang() === 'ar' ? 'تم حذف الميعاد المتغير' : 'Variable date deleted'
+    );
   }
 
   addBlockedDate(): void {
