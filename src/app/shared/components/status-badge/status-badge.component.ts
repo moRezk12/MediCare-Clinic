@@ -5,25 +5,8 @@ import { I18nService } from '../../../core/services';
 @Component({
   selector: 'app-status-badge',
   standalone: true,
-  template: `
-    @if (appointmentStatus) {
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
-        [class]="apptBadgeClasses()"
-      >
-        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-        {{ i18n.t('status.' + appointmentStatus) }}
-      </span>
-    }
-    @if (paymentStatus) {
-      <span
-        class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold"
-        [class]="payBadgeClasses()"
-      >
-        {{ i18n.t('payStatus.' + paymentStatus) }}
-      </span>
-    }
-  `
+  templateUrl: './status-badge.component.html',
+  styleUrl: './status-badge.component.css'
 })
 export class StatusBadgeComponent {
   readonly i18n = inject(I18nService);

@@ -9,7 +9,7 @@ import {
   PrescriptionService,
   ReviewService
 } from './core/services';
-import { DoctorFinancesComponent } from './features/doctor/doctor-finances.component';
+import { DoctorFinancesComponent } from './features/doctor/doctor-finances/doctor-finances.component';
 
 describe('MediCare Clinic App', () => {
   beforeEach(async () => {
