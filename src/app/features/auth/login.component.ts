@@ -32,18 +32,24 @@ import { formatBytes, readFileAsDataUrl } from '../../core/utils/file-reader.uti
 
             <div class="mt-6 grid grid-cols-3 gap-3 text-center">
               <div class="rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-                <p class="text-lg font-extrabold text-teal-300">2</p>
-                <p class="text-[11px] text-slate-200">{{ i18n.t('mode.private') }}</p>
+                <p class="text-lg font-extrabold text-teal-300">1</p>
+                <p class="text-[11px] text-slate-200">{{ i18n.lang() === 'ar' ? 'عيادة متكاملة' : 'Single Clinic' }}</p>
               </div>
               <div class="rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-                <p class="text-lg font-extrabold text-sky-300">3+</p>
-                <p class="text-[11px] text-slate-200">{{ i18n.t('mode.group') }}</p>
+                <p class="text-lg font-extrabold text-sky-300">24/7</p>
+                <p class="text-[11px] text-slate-200">{{ i18n.lang() === 'ar' ? 'حجز أونلاين' : 'Online Booking' }}</p>
               </div>
               <div class="rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
                 <p class="text-lg font-extrabold text-amber-300">RBAC</p>
                 <p class="text-[11px] text-slate-200">{{ i18n.t('role.receptionist') }}</p>
               </div>
             </div>
+            <!-- MULTI-CLINIC STATS COMMENTED OUT
+            <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+              <div>2 {{ i18n.t('mode.private') }}</div>
+              <div>3+ {{ i18n.t('mode.group') }}</div>
+            </div>
+            -->
           </div>
 
           <!-- Quick Demo Accounts -->
@@ -149,38 +155,18 @@ import { formatBytes, readFileAsDataUrl } from '../../core/utils/file-reader.uti
             </form>
           } @else {
             <form (ngSubmit)="submitRegister()" class="space-y-4">
-              <!-- Account Type Selector -->
+              <!-- MULTI-CLINIC ACCOUNT TYPE SELECTOR COMMENTED OUT FOR SINGLE CLINIC MODE
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-2">
                   {{ i18n.t('auth.accountType') }}
                 </label>
                 <div class="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    (click)="registerForm.accountType = 'patient'"
-                    class="rounded-xl border p-2.5 text-center text-xs font-bold transition cursor-pointer"
-                    [class]="registerForm.accountType === 'patient' ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 text-slate-600'"
-                  >
-                    {{ i18n.t('auth.typePatient') }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="registerForm.accountType = 'private_doctor'"
-                    class="rounded-xl border p-2.5 text-center text-xs font-bold transition cursor-pointer"
-                    [class]="registerForm.accountType === 'private_doctor' ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 text-slate-600'"
-                  >
-                    {{ i18n.t('auth.typePrivateDoc') }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="registerForm.accountType = 'group_clinic'"
-                    class="rounded-xl border p-2.5 text-center text-xs font-bold transition cursor-pointer"
-                    [class]="registerForm.accountType === 'group_clinic' ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 text-slate-600'"
-                  >
-                    {{ i18n.t('auth.typeGroupClinic') }}
-                  </button>
+                  <button type="button" (click)="registerForm.accountType = 'patient'">{{ i18n.t('auth.typePatient') }}</button>
+                  <button type="button" (click)="registerForm.accountType = 'private_doctor'">{{ i18n.t('auth.typePrivateDoc') }}</button>
+                  <button type="button" (click)="registerForm.accountType = 'group_clinic'">{{ i18n.t('auth.typeGroupClinic') }}</button>
                 </div>
               </div>
+              -->
 
               <!-- Optional Profile Avatar -->
               <div class="flex items-center gap-4 rounded-2xl bg-slate-50 p-3 border border-slate-200/80">
@@ -303,72 +289,13 @@ import { formatBytes, readFileAsDataUrl } from '../../core/utils/file-reader.uti
                 </div>
               }
 
+              <!-- MULTI-CLINIC CREATION FIELDS COMMENTED OUT FOR SINGLE CLINIC MODE
               @if (registerForm.accountType !== 'patient') {
                 <div class="grid sm:grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-200/80">
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">
-                      {{ i18n.t('auth.clinicNameAr') }}
-                    </label>
-                    <input
-                      type="text"
-                      name="clinicNameAr"
-                      [(ngModel)]="registerForm.clinicNameAr"
-                      required
-                      class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">
-                      {{ i18n.t('auth.clinicNameEn') }}
-                    </label>
-                    <input
-                      type="text"
-                      name="clinicNameEn"
-                      [(ngModel)]="registerForm.clinicNameEn"
-                      class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">
-                      {{ i18n.t('auth.specialty') }}
-                    </label>
-                    <select
-                      name="specialtyId"
-                      [(ngModel)]="registerForm.specialtyId"
-                      class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                    >
-                      @for (sp of specialties(); track sp.id) {
-                        <option [value]="sp.id">{{ i18n.pick(sp.name) }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">
-                      {{ i18n.t('auth.cityAr') }}
-                    </label>
-                    <input
-                      type="text"
-                      name="cityAr"
-                      [(ngModel)]="registerForm.cityAr"
-                      class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                    />
-                  </div>
-                  @if (registerForm.accountType === 'private_doctor') {
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1">
-                        {{ i18n.t('auth.fee') }} ({{ i18n.t('common.currency') }})
-                      </label>
-                      <input
-                        type="number"
-                        name="fee"
-                        [(ngModel)]="registerForm.consultationFee"
-                        min="50"
-                        class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                      />
-                    </div>
-                  }
+                  ...
                 </div>
               }
+              -->
 
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">

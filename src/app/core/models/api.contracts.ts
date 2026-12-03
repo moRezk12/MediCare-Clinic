@@ -12,6 +12,7 @@ import {
   DoctorProfile,
   DoctorReview,
   DoctorScheduleConfig,
+  PatientScheduleGroups,
   Specialty,
   TimeSlot
 } from './clinic.models';
@@ -58,6 +59,7 @@ export interface IClinicRepository {
   getScheduleConfig(doctorId: string): DoctorScheduleConfig;
   updateScheduleConfig(config: DoctorScheduleConfig): Promise<DoctorScheduleConfig>;
   getAvailableDates(doctorId: string, daysAhead?: number): AvailableDateOption[];
+  getPatientScheduleOptions(doctorId: string): PatientScheduleGroups;
   getAvailableSlots(doctorId: string, date: string): TimeSlot[];
   addDoctorToGroup(clinicId: string, doctor: Omit<DoctorProfile, 'id'>): Promise<DoctorProfile>;
 }

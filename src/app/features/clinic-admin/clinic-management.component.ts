@@ -20,18 +20,22 @@ import {
         <!-- Center Header & Stats -->
         <div class="rounded-3xl bg-gradient-to-r p-6 sm:p-8 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4" [class]="c.logoColor">
           <div>
+            <!-- MULTI-CLINIC MODE BADGE COMMENTED OUT
             <span class="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-bold mb-2">
               {{ i18n.t('mode.' + c.mode) }}
             </span>
+            -->
             <h1 class="text-2xl font-extrabold">{{ i18n.pick(c.name) }}</h1>
             <p class="text-xs text-white/85 mt-1">{{ i18n.pick(c.city) }} • {{ i18n.pick(c.address) }}</p>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="grid grid-cols-2 gap-3 text-center">
+            <!-- MULTI-CLINIC DOCTORS COUNT COMMENTED OUT
             <div class="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur-xs">
               <p class="text-xl font-extrabold">{{ clinicDoctors().length }}</p>
               <p class="text-[11px] text-white/85">{{ i18n.lang() === 'ar' ? 'الأطباء' : 'Doctors' }}</p>
             </div>
+            -->
             <div class="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur-xs">
               <p class="text-xl font-extrabold">{{ clinicAppointments().length }}</p>
               <p class="text-[11px] text-white/85">{{ i18n.lang() === 'ar' ? 'إجمالي الحجوزات' : 'Bookings' }}</p>
@@ -103,38 +107,13 @@ import {
           </div>
         </section>
 
-        <!-- Group Doctors Management (for Medical Group Centers) -->
+        <!-- MULTI-CLINIC / GROUP DOCTORS MANAGEMENT COMMENTED OUT FOR SINGLE CLINIC MODE
         @if (c.mode === 'group') {
           <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="text-lg font-extrabold text-slate-900">
-                {{ i18n.lang() === 'ar' ? 'أطباء المجموعة الطبية' : 'Group Medical Doctors' }}
-              </h2>
-              <button
-                type="button"
-                (click)="showAddDocModal.set(true)"
-                class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer"
-              >
-                + {{ i18n.lang() === 'ar' ? 'إضافة دكتور للمركز' : 'Add Doctor to Group' }}
-              </button>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              @for (doc of clinicDoctors(); track doc.id) {
-                <div class="rounded-2xl border border-slate-200 p-4 flex items-center gap-3">
-                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white font-extrabold" [class]="doc.avatarColor">
-                    {{ i18n.pick(doc.name).slice(0, 2) }}
-                  </div>
-                  <div class="min-w-0">
-                    <p class="font-extrabold text-slate-900 text-sm truncate">{{ i18n.pick(doc.name) }}</p>
-                    <p class="text-xs text-slate-500 truncate">{{ i18n.pick(doc.title) }}</p>
-                    <p class="text-xs font-bold text-teal-700 mt-1">{{ doc.consultationFee }} {{ i18n.t('common.currency') }}</p>
-                  </div>
-                </div>
-              }
-            </div>
+            ...
           </section>
         }
+        -->
       }
     </div>
 
@@ -163,34 +142,9 @@ import {
       </div>
     }
 
-    <!-- Add Doctor to Group Modal -->
-    @if (showAddDocModal()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-        <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
-          <h3 class="text-lg font-extrabold text-slate-900">
-            {{ i18n.lang() === 'ar' ? 'إضافة دكتور للمجموعة' : 'Add Doctor to Medical Group' }}
-          </h3>
-          <input type="text" [(ngModel)]="newDoc.nameAr" [placeholder]="i18n.t('auth.fullNameAr')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-          <input type="text" [(ngModel)]="newDoc.nameEn" [placeholder]="i18n.t('auth.fullNameEn')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-          <input type="text" [(ngModel)]="newDoc.titleAr" [placeholder]="i18n.lang() === 'ar' ? 'التخصص الدقيق / المسمى' : 'Title'" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-          <select [(ngModel)]="newDoc.specialtyId" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
-            @for (sp of specialties(); track sp.id) {
-              <option [value]="sp.id">{{ i18n.pick(sp.name) }}</option>
-            }
-          </select>
-          <input type="number" [(ngModel)]="newDoc.fee" [placeholder]="i18n.t('auth.fee')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" (click)="showAddDocModal.set(false)" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 cursor-pointer">
-              {{ i18n.t('common.cancel') }}
-            </button>
-            <button type="button" (click)="addDoctorToGroup()" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-extrabold text-white cursor-pointer">
-              {{ i18n.t('common.add') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
+    <!-- MULTI-CLINIC ADD DOCTOR MODAL COMMENTED OUT FOR SINGLE CLINIC MODE
+    @if (showAddDocModal()) { ... }
+    -->
   `
 })
 export class ClinicManagementComponent {
@@ -279,6 +233,9 @@ export class ClinicManagementComponent {
       bio: { ar: 'طبيب بالمركز الطبي', en: 'Center Physician' },
       specialtyId: this.newDoc.specialtyId,
       consultationFee: this.newDoc.fee || 350,
+      followUpEnabled: true,
+      followUpIsFree: false,
+      followUpFee: 150,
       currency: 'EGP',
       experienceYears: 7,
       rating: 4.8,

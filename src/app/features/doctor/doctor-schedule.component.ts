@@ -81,13 +81,13 @@ import { AuthService, ClinicService, I18nService, ToastService } from '../../cor
                 </label>
 
                 @if (day.isOpen) {
-                  <div class="sm:col-span-4 flex items-center gap-2">
+                  <div class="sm:col-span-4 flex flex-wrap items-center gap-2">
                     <span class="text-xs text-slate-500">{{ i18n.lang() === 'ar' ? 'من' : 'From' }}</span>
                     <input type="time" [(ngModel)]="day.startTime" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold" />
                     <span class="text-xs text-slate-500">{{ i18n.lang() === 'ar' ? 'إلى' : 'To' }}</span>
                     <input type="time" [(ngModel)]="day.endTime" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold" />
                   </div>
-                  <div class="sm:col-span-5 flex items-center gap-2">
+                  <div class="sm:col-span-5 flex flex-wrap items-center gap-2">
                     <span class="text-xs text-slate-500">{{ i18n.lang() === 'ar' ? 'استراحة:' : 'Break:' }}</span>
                     <input type="time" [(ngModel)]="day.breakStart" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs" />
                     <input type="time" [(ngModel)]="day.breakEnd" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs" />

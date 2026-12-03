@@ -11,6 +11,7 @@ export type AppointmentStatus =
 export type PaymentMethod = 'online_card' | 'online_wallet' | 'clinic_cash';
 export type PaymentStatus = 'pending' | 'paid' | 'refunded';
 export type BookingSource = 'patient_by_doctor' | 'patient_by_clinic' | 'receptionist_walkin';
+export type VisitType = 'consultation' | 'follow_up';
 
 export interface Appointment {
   id: string;
@@ -28,6 +29,7 @@ export interface Appointment {
   time: string; // HH:mm
   durationMinutes: number;
   status: AppointmentStatus;
+  visitType?: VisitType;
   bookingSource: BookingSource;
   reasonForVisit: string;
   notes?: string;
@@ -54,6 +56,7 @@ export interface BookingRequest {
   doctorId: string;
   date: string;
   time: string;
+  visitType?: VisitType;
   reasonForVisit: string;
   paymentMethod: PaymentMethod;
   bookingSource: BookingSource;

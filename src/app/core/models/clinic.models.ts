@@ -51,7 +51,15 @@ export interface AvailableDateOption {
   date: string; // YYYY-MM-DD
   availableCount: number;
   source: 'fixed' | 'variable';
+  dayOfWeek?: number;
+  startTime?: string;
+  endTime?: string;
   note?: string;
+}
+
+export interface PatientScheduleGroups {
+  fixedDays: AvailableDateOption[];
+  variableDates: AvailableDateOption[];
 }
 
 export interface Clinic {
@@ -82,6 +90,9 @@ export interface DoctorProfile {
   bio: LocalizedText;
   specialtyId: string;
   consultationFee: number;
+  followUpEnabled: boolean;
+  followUpIsFree: boolean;
+  followUpFee: number;
   currency: string;
   experienceYears: number;
   rating: number;

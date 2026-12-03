@@ -13,18 +13,24 @@ export const routes: Routes = [
   },
   {
     path: 'doctor',
-    canActivate: [authGuard, roleGuard(['private_doctor', 'clinic_doctor'])],
+    // MULTI-CLINIC ROLE 'clinic_doctor' COMMENTED OUT FOR SINGLE CLINIC MODE:
+    // canActivate: [authGuard, roleGuard(['private_doctor', 'clinic_doctor'])],
+    canActivate: [authGuard, roleGuard(['private_doctor'])],
     loadChildren: () => import('./features/doctor/doctor.routes').then((m) => m.DOCTOR_ROUTES)
   },
   {
     path: 'clinic-admin',
-    canActivate: [authGuard, roleGuard(['clinic_admin', 'private_doctor'])],
+    // MULTI-CLINIC ROLE 'clinic_admin' COMMENTED OUT FOR SINGLE CLINIC MODE:
+    // canActivate: [authGuard, roleGuard(['clinic_admin', 'private_doctor'])],
+    canActivate: [authGuard, roleGuard(['private_doctor'])],
     loadChildren: () =>
       import('./features/clinic-admin/clinic-admin.routes').then((m) => m.CLINIC_ADMIN_ROUTES)
   },
   {
     path: 'reception',
-    canActivate: [authGuard, roleGuard(['receptionist', 'clinic_admin'])],
+    // MULTI-CLINIC ROLE 'clinic_admin' COMMENTED OUT FOR SINGLE CLINIC MODE:
+    // canActivate: [authGuard, roleGuard(['receptionist', 'clinic_admin'])],
+    canActivate: [authGuard, roleGuard(['receptionist'])],
     loadChildren: () =>
       import('./features/receptionist/receptionist.routes').then((m) => m.RECEPTIONIST_ROUTES)
   },

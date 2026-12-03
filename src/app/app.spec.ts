@@ -9,6 +9,7 @@ import {
   PrescriptionService,
   ReviewService
 } from './core/services';
+import { DoctorFinancesComponent } from './features/doctor/doctor-finances.component';
 
 describe('MediCare Clinic App', () => {
   beforeEach(async () => {
@@ -60,6 +61,12 @@ describe('MediCare Clinic App', () => {
     expect(foundCustom).toBeTruthy();
     expect(foundCustom?.source).toBe('variable');
     expect(foundCustom?.availableCount).toBeGreaterThan(0);
+
+    // Patient schedule options should separate fixedDays (each weekday once) and variableDates
+    const groups = clinicService.getPatientScheduleOptions('doc_1');
+    const fixedWeekdays = groups.fixedDays.map((f) => f.dayOfWeek);
+    expect(new Set(fixedWeekdays).size).toBe(fixedWeekdays.length);
+    expect(groups.variableDates.some((v) => v.date === customYmd)).toBe(true);
   });
 
   it('should allow doctor to send prescription with attached scans and patient to submit feedback', async () => {
@@ -105,5 +112,74 @@ describe('MediCare Clinic App', () => {
     await authService.quickLogin('u_rec_priv');
     expect(authService.hasPermission('checkin_patient')).toBe(true);
     expect(authService.hasPermission('create_walkin_booking')).toBe(false);
+  });
+
+  it('should support configurable follow-up pricing (paid or free)', async () => {
+    const clinicService = TestBed.inject(ClinicService);
+    const apptService = TestBed.inject(AppointmentService);
+
+    // Paid follow-up at custom price (200 EGP)
+    await clinicService.updateDoctorProfile('doc_1', {
+      followUpEnabled: true,
+      followUpIsFree: false,
+      followUpFee: 200
+    });
+    const dates = clinicService.getPatientScheduleOptions('doc_1');
+    const targetDate = dates.fixedDays[0]?.date ?? dates.variableDates[0]?.date;
+    const slots = clinicService.getAvailableSlots('doc_1', targetDate);
+    const freeSlot = slots.find((s) => s.isAvailable)!;
+
+    const paidFollowUp = await apptService.createBooking({
+      patientId: 'u_patient_1',
+      patientName: 'كريم',
+      patientPhone: '01012345678',
+      clinicId: 'clinic_priv_1',
+      doctorId: 'doc_1',
+      date: targetDate,
+      time: freeSlot.time,
+      visitType: 'follow_up',
+      reasonForVisit: 'متابعة',
+      paymentMethod: 'clinic_cash',
+      bookingSource: 'patient_by_doctor'
+    });
+    expect(paidFollowUp.fee).toBe(200);
+    expect(paidFollowUp.paymentStatus).toBe('pending');
+
+    // Free follow-up (0 EGP)
+    await clinicService.updateDoctorProfile('doc_1', { followUpIsFree: true });
+    const nextSlot = clinicService.getAvailableSlots('doc_1', targetDate).find((s) => s.isAvailable)!;
+    const freeFollowUp = await apptService.createBooking({
+      patientId: 'u_patient_1',
+      patientName: 'كريم',
+      patientPhone: '01012345678',
+      clinicId: 'clinic_priv_1',
+      doctorId: 'doc_1',
+      date: targetDate,
+      time: nextSlot.time,
+      visitType: 'follow_up',
+      reasonForVisit: 'متابعة مجانية',
+      paymentMethod: 'clinic_cash',
+      bookingSource: 'patient_by_doctor'
+    });
+    expect(freeFollowUp.fee).toBe(0);
+    expect(freeFollowUp.paymentStatus).toBe('paid');
+  });
+
+  it('should compute doctor financial totals and breakdowns accurately', async () => {
+    const authService = TestBed.inject(AuthService);
+    await authService.quickLogin('u_priv_doc_1');
+
+    const fixture = TestBed.createComponent(DoctorFinancesComponent);
+    fixture.detectChanges();
+    const cmp = fixture.componentInstance;
+
+    // Seeded: appt_1 (150 paid online), appt_2 (450 pending cash), appt_3 (450 paid cash),
+    // appt_4 (450 paid wallet), appt_past_1 (450 paid online), appt_past_2 (450 paid cash)
+    expect(cmp.totalCollected()).toBe(1950);
+    expect(cmp.totalPending()).toBe(450);
+    expect(cmp.onlineRevenue()).toBe(1050);
+    expect(cmp.cashRevenue()).toBe(900);
+    expect(cmp.paidFollowUpRevenue()).toBe(150);
+    expect(cmp.consultationRevenue()).toBe(1800);
   });
 });

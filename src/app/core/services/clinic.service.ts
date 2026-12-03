@@ -5,6 +5,7 @@ import {
   DoctorProfile,
   DoctorScheduleConfig,
   IClinicRepository,
+  PatientScheduleGroups,
   Specialty,
   TimeSlot,
   UserAccount
@@ -119,8 +120,74 @@ export class ClinicService implements IClinicRepository {
   }
 
   /**
+   * Returns only what the doctor explicitly configured, grouped into two separate sections:
+   * 1) fixedDays: each enabled weekly recurring day appears ONCE ONLY (mapped to its next valid open date)
+   * 2) variableDates: every non-recurring custom date added by the doctor
+   */
+  getPatientScheduleOptions(doctorId: string): PatientScheduleGroups {
+    const config = this.getScheduleConfig(doctorId);
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const variableDateMap = new Map(
+      (config.variableDates ?? []).map((v) => [v.date, v])
+    );
+
+    const fixedDays: AvailableDateOption[] = [];
+    for (const wd of config.weeklyDays) {
+      if (!wd.isOpen) continue;
+
+      // Find the single nearest upcoming valid date for this fixed weekday (max 4 weeks lookahead)
+      for (let offset = 0; offset < 28; offset++) {
+        const candidate = new Date(today);
+        candidate.setDate(today.getDate() + offset);
+        if (candidate.getDay() !== wd.dayOfWeek) continue;
+
+        const ymd = `${candidate.getFullYear()}-${String(candidate.getMonth() + 1).padStart(2, '0')}-${String(candidate.getDate()).padStart(2, '0')}`;
+        if (config.blockedDates.includes(ymd) || variableDateMap.has(ymd)) {
+          continue;
+        }
+        const slots = this.getAvailableSlots(doctorId, ymd);
+        const openCount = slots.filter((s) => s.isAvailable).length;
+        if (openCount > 0) {
+          fixedDays.push({
+            date: ymd,
+            availableCount: openCount,
+            source: 'fixed',
+            dayOfWeek: wd.dayOfWeek,
+            startTime: wd.startTime,
+            endTime: wd.endTime
+          });
+          break; // Deduplicated: show this recurring weekday ONCE ONLY
+        }
+      }
+    }
+
+    const variableDates: AvailableDateOption[] = [];
+    const sortedVar = [...(config.variableDates ?? [])].sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
+    for (const v of sortedVar) {
+      if (v.date < todayStr || config.blockedDates.includes(v.date)) continue;
+      const slots = this.getAvailableSlots(doctorId, v.date);
+      const openCount = slots.filter((s) => s.isAvailable).length;
+      if (openCount > 0) {
+        variableDates.push({
+          date: v.date,
+          availableCount: openCount,
+          source: 'variable',
+          startTime: v.startTime,
+          endTime: v.endTime,
+          note: v.note
+        });
+      }
+    }
+
+    return { fixedDays, variableDates };
+  }
+
+  /**
    * Returns only valid upcoming dates (combining Fixed weekly days & Variable specific dates)
-   * that have at least 1 open slot. Used so patients pick from real doctor availability only.
+   * that have at least 1 open slot.
    */
   getAvailableDates(doctorId: string, daysAhead = 21): AvailableDateOption[] {
     const config = this.getScheduleConfig(doctorId);

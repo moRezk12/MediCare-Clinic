@@ -20,14 +20,21 @@ import { ClinicService, I18nService, ReviewService } from '../../core/services';
                 </div>
               }
               <div>
+                <!-- MULTI-CLINIC MODE BADGE COMMENTED OUT
                 <span class="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-teal-200 mb-1">
                   {{ i18n.t('mode.' + doctor.mode) }}
                 </span>
+                -->
                 <h3 class="text-xl font-extrabold">{{ i18n.pick(doctor.name) }}</h3>
                 <p class="text-xs text-slate-200">{{ i18n.pick(doctor.title) }}</p>
                 <div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
                   <span class="font-extrabold text-amber-300">★ {{ doctor.rating }} ({{ doctor.reviewCount }} {{ i18n.t('review.reviewsCount') }})</span>
-                  <span class="text-teal-200 font-bold">{{ doctor.consultationFee }} {{ i18n.t('common.currency') }}</span>
+                  <span class="text-teal-200 font-bold">{{ i18n.t('visit.consultation') }}: {{ doctor.consultationFee }} {{ i18n.t('common.currency') }}</span>
+                  @if (doctor.followUpEnabled) {
+                    <span class="rounded-lg bg-white/15 px-2 py-0.5 text-emerald-200 font-bold">
+                      {{ i18n.t('visit.followUp') }}: {{ doctor.followUpIsFree ? i18n.t('visit.free') : doctor.followUpFee + ' ' + i18n.t('common.currency') }}
+                    </span>
+                  }
                 </div>
               </div>
             </div>

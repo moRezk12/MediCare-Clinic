@@ -67,8 +67,19 @@ export class AppointmentService implements IAppointmentRepository {
 
     const apptId = `appt_${Date.now()}`;
     const nowIso = new Date().toISOString();
+    const visitType = request.visitType ?? 'consultation';
+    const effectiveFee =
+      visitType === 'follow_up'
+        ? doctor.followUpIsFree
+          ? 0
+          : Math.max(0, doctor.followUpFee ?? 0)
+        : doctor.consultationFee;
+
+    const isFree = effectiveFee === 0;
     const isOnlinePaid =
-      request.paymentMethod === 'online_card' || request.paymentMethod === 'online_wallet';
+      isFree ||
+      request.paymentMethod === 'online_card' ||
+      request.paymentMethod === 'online_wallet';
 
     const sameDayCount = this.appointments().filter(
       (a) => a.doctorId === doctor.id && a.date === request.date && a.status !== 'cancelled'
@@ -106,13 +117,18 @@ export class AppointmentService implements IAppointmentRepository {
       time: request.time,
       durationMinutes: schedule.slotDurationMinutes,
       status: 'confirmed',
+      visitType,
       bookingSource: request.bookingSource,
-      reasonForVisit: request.reasonForVisit || 'كشف طبي',
-      fee: doctor.consultationFee,
+      reasonForVisit: request.reasonForVisit || (visitType === 'follow_up' ? 'متابعة' : 'كشف طبي'),
+      fee: effectiveFee,
       currency: doctor.currency,
       paymentMethod: request.paymentMethod,
       paymentStatus: isOnlinePaid ? 'paid' : 'pending',
-      paymentRef: isOnlinePaid ? `PAY-${String(Date.now()).slice(-6)}` : undefined,
+      paymentRef: isFree
+        ? 'FREE-FOLLOWUP'
+        : isOnlinePaid
+          ? `PAY-${String(Date.now()).slice(-6)}`
+          : undefined,
       attachmentIds: newAttachments.map((a) => a.id),
       queueNumber: sameDayCount + 1,
       createdAt: nowIso,

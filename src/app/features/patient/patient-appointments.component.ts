@@ -76,6 +76,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
                   <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
                     #{{ appt.bookingCode }}
                   </span>
+                  <span
+                    class="rounded-lg px-2 py-0.5 text-[11px] font-bold"
+                    [class]="appt.visitType === 'follow_up' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'"
+                  >
+                    {{ appt.visitType === 'follow_up' ? i18n.t('visit.followUp') : i18n.t('visit.consultation') }}
+                  </span>
                   <app-status-badge
                     [appointmentStatus]="appt.status"
                     [paymentStatus]="appt.paymentStatus"
@@ -100,7 +106,9 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
                 <div class="h-8 w-px bg-slate-200"></div>
                 <div>
                   <p class="text-[11px] text-slate-500">{{ i18n.t('auth.fee') }}</p>
-                  <p class="text-sm font-extrabold text-teal-700">{{ appt.fee }} {{ i18n.t('common.currency') }}</p>
+                  <p class="text-sm font-extrabold text-teal-700">
+                    {{ appt.fee === 0 ? i18n.t('visit.free') : appt.fee + ' ' + i18n.t('common.currency') }}
+                  </p>
                 </div>
               </div>
             </div>
@@ -202,23 +210,49 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
             <p class="text-xs text-slate-500">{{ i18n.t('book.onlyAvailableDates') }}</p>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-2">{{ i18n.t('book.selectDate') }}</label>
-            <div class="flex gap-2 overflow-x-auto pb-2">
-              @for (opt of rescheduleDates(); track opt.date) {
-                <button
-                  type="button"
-                  (click)="onNewDate(opt.date)"
-                  class="shrink-0 rounded-xl border px-3 py-2 text-start text-xs transition cursor-pointer"
-                  [class]="newDate() === opt.date ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-white text-slate-800 hover:border-teal-400'"
-                >
-                  <p class="font-extrabold">{{ opt.date }}</p>
-                  <p class="text-[10px] opacity-80">{{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'متاح' : 'slots' }}</p>
-                </button>
-              } @empty {
-                <p class="text-xs text-rose-600">{{ i18n.t('book.noSlots') }}</p>
+          @let reschedGroups = rescheduleScheduleGroups();
+          <div class="space-y-3 max-h-60 overflow-y-auto">
+            @if (reschedGroups.fixedDays.length === 0 && reschedGroups.variableDates.length === 0) {
+              <p class="text-xs text-rose-600">{{ i18n.t('book.noSlots') }}</p>
+            } @else {
+              @if (reschedGroups.fixedDays.length) {
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                  <p class="text-[11px] font-extrabold text-slate-700">📅 {{ i18n.t('sched.fixedDays') }}</p>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    @for (opt of reschedGroups.fixedDays; track opt.date) {
+                      <button
+                        type="button"
+                        (click)="onNewDate(opt.date)"
+                        class="rounded-xl border px-2.5 py-2 text-start text-xs transition cursor-pointer"
+                        [class]="newDate() === opt.date ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-white text-slate-800 hover:border-teal-400'"
+                      >
+                        <p class="font-extrabold">{{ formatDayName(opt.date) }} ({{ opt.startTime }})</p>
+                        <p class="text-[10px] opacity-90">{{ opt.date }} • {{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'متاح' : 'slots' }}</p>
+                      </button>
+                    }
+                  </div>
+                </div>
               }
-            </div>
+
+              @if (reschedGroups.variableDates.length) {
+                <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-3 space-y-2">
+                  <p class="text-[11px] font-extrabold text-sky-900">🗓️ {{ i18n.t('sched.variableDates') }}</p>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    @for (opt of reschedGroups.variableDates; track opt.date) {
+                      <button
+                        type="button"
+                        (click)="onNewDate(opt.date)"
+                        class="rounded-xl border px-2.5 py-2 text-start text-xs transition cursor-pointer"
+                        [class]="newDate() === opt.date ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-slate-800 hover:border-sky-400'"
+                      >
+                        <p class="font-extrabold">{{ formatDayName(opt.date) }} ({{ opt.startTime }})</p>
+                        <p class="text-[10px] opacity-90">{{ opt.date }} • {{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'متاح' : 'slots' }}</p>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
           </div>
 
           <div>
@@ -430,9 +464,11 @@ export class PatientAppointmentsComponent {
     this.activeTab() === 'upcoming' ? this.upcomingList() : this.pastList()
   );
 
-  readonly rescheduleDates = computed(() => {
+  readonly rescheduleScheduleGroups = computed(() => {
     const target = this.rescheduleTarget();
-    return target ? this.clinicService.getAvailableDates(target.doctorId, 21) : [];
+    return target
+      ? this.clinicService.getPatientScheduleOptions(target.doctorId)
+      : { fixedDays: [], variableDates: [] };
   });
 
   readonly rescheduleSlots = computed(() => {
@@ -441,6 +477,14 @@ export class PatientAppointmentsComponent {
     if (!target || !d) return [];
     return this.clinicService.getAvailableSlots(target.doctorId, d);
   });
+
+  formatDayName(dateStr: string): string {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const day = new Date(y, m - 1, d).getDay();
+    const ar = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const en = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return this.i18n.lang() === 'ar' ? ar[day] : en[day];
+  }
 
   getRx(apptId: string): Prescription | undefined {
     return this.rxService.getByAppointment(apptId);
@@ -456,8 +500,9 @@ export class PatientAppointmentsComponent {
 
   openReschedule(appt: Appointment): void {
     this.rescheduleTarget.set(appt);
-    const available = this.clinicService.getAvailableDates(appt.doctorId, 21);
-    this.newDate.set(available[0]?.date ?? '');
+    const groups = this.clinicService.getPatientScheduleOptions(appt.doctorId);
+    const firstDate = groups.fixedDays[0]?.date ?? groups.variableDates[0]?.date ?? '';
+    this.newDate.set(firstDate);
     this.newTime.set('');
   }
 

@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Appointment, PaymentMethod } from '../../core/models';
+import { Appointment, PaymentMethod, VisitType } from '../../core/models';
 import {
   AppointmentService,
   AuthService,
@@ -58,8 +58,8 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
           🔒 {{ i18n.t('rec.noPermission') }}
         </div>
       } @else {
-        <!-- Filters -->
-        <div class="grid sm:grid-cols-3 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <!-- Filters (Single Clinic mode: search + status; multi-doctor filter commented out) -->
+        <div class="grid sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <input
             type="text"
             [ngModel]="search()"
@@ -68,16 +68,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
             class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
           />
 
-          <select
-            [ngModel]="doctorFilter()"
-            (ngModelChange)="doctorFilter.set($event)"
-            class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium"
-          >
+          <!-- MULTI-DOCTOR FILTER COMMENTED OUT FOR SINGLE CLINIC MODE
+          <select [ngModel]="doctorFilter()" (ngModelChange)="doctorFilter.set($event)" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium">
             <option value="">{{ i18n.t('common.all') }} ({{ i18n.lang() === 'ar' ? 'كل الأطباء' : 'All Doctors' }})</option>
             @for (doc of clinicDoctors(); track doc.id) {
               <option [value]="doc.id">{{ i18n.pick(doc.name) }}</option>
             }
           </select>
+          -->
 
           <select
             [ngModel]="statusFilter()"
@@ -101,6 +99,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="rounded-lg bg-slate-900 px-2 py-0.5 text-[11px] font-extrabold text-white">
                     #{{ appt.bookingCode }}
+                  </span>
+                  <span
+                    class="rounded-lg px-2 py-0.5 text-[11px] font-bold"
+                    [class]="appt.visitType === 'follow_up' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'"
+                  >
+                    {{ appt.visitType === 'follow_up' ? i18n.t('visit.followUp') : i18n.t('visit.consultation') }}
                   </span>
                   @if (appt.queueNumber) {
                     <span class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
@@ -175,13 +179,15 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
             <input type="tel" [(ngModel)]="walkin.patientPhone" [placeholder]="i18n.t('auth.phone')" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
 
-          <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <!-- MULTI-DOCTOR SELECT COMMENTED OUT FOR SINGLE CLINIC MODE
             <select [ngModel]="walkinDoctorId()" (ngModelChange)="walkinDoctorId.set($event); walkinTime.set('')" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
               @for (doc of clinicDoctors(); track doc.id) {
                 <option [value]="doc.id">{{ i18n.pick(doc.name) }}</option>
               }
             </select>
-            <input type="date" [ngModel]="walkinDate()" (ngModelChange)="walkinDate.set($event); walkinTime.set('')" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+            -->
+            <input type="date" [ngModel]="walkinDate()" (ngModelChange)="walkinDate.set($event); walkinTime.set('')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
 
           <div>
@@ -201,10 +207,16 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
             </div>
           </div>
 
-          <select [(ngModel)]="walkin.paymentMethod" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
-            <option value="clinic_cash">{{ i18n.t('book.payClinic') }}</option>
-            <option value="online_card">{{ i18n.t('book.payOnlineCard') }}</option>
-          </select>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <select [(ngModel)]="walkin.visitType" class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold">
+              <option value="consultation">{{ i18n.t('visit.consultation') }}</option>
+              <option value="follow_up">{{ i18n.t('visit.followUp') }}</option>
+            </select>
+            <select [(ngModel)]="walkin.paymentMethod" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+              <option value="clinic_cash">{{ i18n.t('book.payClinic') }}</option>
+              <option value="online_card">{{ i18n.t('book.payOnlineCard') }}</option>
+            </select>
+          </div>
 
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" (click)="showWalkin.set(false)" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -245,6 +257,7 @@ export class ReceptionistDeskComponent {
   walkin = {
     patientName: '',
     patientPhone: '',
+    visitType: 'consultation' as VisitType,
     paymentMethod: 'clinic_cash' as PaymentMethod
   };
 
@@ -282,7 +295,7 @@ export class ReceptionistDeskComponent {
     const firstDoc = this.clinicDoctors()[0];
     this.walkinDoctorId.set(firstDoc?.id || '');
     this.walkinTime.set('');
-    this.walkin = { patientName: '', patientPhone: '', paymentMethod: 'clinic_cash' };
+    this.walkin = { patientName: '', patientPhone: '', visitType: 'consultation', paymentMethod: 'clinic_cash' };
     this.showWalkin.set(true);
   }
 
@@ -295,6 +308,7 @@ export class ReceptionistDeskComponent {
       doctorId: this.walkinDoctorId(),
       date: this.walkinDate(),
       time: this.walkinTime(),
+      visitType: this.walkin.visitType,
       reasonForVisit: 'حجز عن طريق الاستقبال',
       paymentMethod: this.walkin.paymentMethod,
       bookingSource: 'receptionist_walkin'

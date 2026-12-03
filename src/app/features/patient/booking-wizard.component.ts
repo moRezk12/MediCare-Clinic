@@ -4,7 +4,8 @@ import {
   AttachmentCategory,
   Clinic,
   DoctorProfile,
-  PaymentMethod
+  PaymentMethod,
+  VisitType
 } from '../../core/models';
 import {
   AppointmentService,
@@ -35,9 +36,11 @@ interface PendingAttachment {
         <!-- Header -->
         <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4 rounded-t-3xl">
           <div>
+            <!-- MULTI-CLINIC MODE BADGE COMMENTED OUT FOR SINGLE CLINIC MODE
             <span class="inline-block rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-700 mb-1">
               {{ i18n.t('mode.' + clinic.mode) }}
             </span>
+            -->
             <h3 class="text-lg font-extrabold text-slate-900">
               {{ i18n.pick(clinic.name) }}
             </h3>
@@ -51,10 +54,10 @@ interface PendingAttachment {
           </button>
         </div>
 
-        <!-- Stepper Pills -->
+        <!-- Stepper Pills (3 steps in Single Clinic mode) -->
         <div class="border-b border-slate-100 bg-slate-50/70 px-6 py-3">
-          <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-bold">
-            @for (s of [1, 2, 3, 4]; track s) {
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+            @for (s of [2, 3, 4]; track s) {
               <div
                 class="rounded-xl py-1.5 px-2 transition"
                 [class]="step() === s ? 'bg-teal-600 text-white shadow-xs' : step() > s ? 'bg-teal-100 text-teal-800' : 'bg-white text-slate-400 border border-slate-200'"
@@ -114,9 +117,38 @@ interface PendingAttachment {
                   <p class="text-xs text-slate-500">{{ i18n.pick(doc.title) }}</p>
                 </div>
                 <span class="rounded-xl bg-teal-100 px-3 py-1 text-xs font-extrabold text-teal-800">
-                  {{ doc.consultationFee }} {{ i18n.t('common.currency') }}
+                  {{ effectiveFee() === 0 ? i18n.t('visit.free') : effectiveFee() + ' ' + i18n.t('common.currency') }}
                 </span>
               </div>
+
+              <!-- Visit Type: New Consultation vs Follow-up -->
+              @if (doc.followUpEnabled) {
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">{{ i18n.t('visit.type') }}</label>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      (click)="visitType.set('consultation')"
+                      class="rounded-2xl border p-3 text-start transition cursor-pointer"
+                      [class]="visitType() === 'consultation' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200 bg-white'"
+                    >
+                      <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('visit.consultation') }}</p>
+                      <p class="text-xs font-bold text-teal-700 mt-1">{{ doc.consultationFee }} {{ i18n.t('common.currency') }}</p>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="visitType.set('follow_up')"
+                      class="rounded-2xl border p-3 text-start transition cursor-pointer"
+                      [class]="visitType() === 'follow_up' ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white'"
+                    >
+                      <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('visit.followUp') }}</p>
+                      <p class="text-xs font-bold text-emerald-700 mt-1">
+                        {{ doc.followUpIsFree ? i18n.t('visit.free') : doc.followUpFee + ' ' + i18n.t('common.currency') }}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              }
             }
 
             <div class="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-3 text-xs text-amber-900 flex items-center justify-between">
@@ -124,44 +156,81 @@ interface PendingAttachment {
               <span class="font-semibold">{{ i18n.t('book.onlyAvailableDates') }}</span>
             </div>
 
-            <!-- Select from Doctor's Available Dates ONLY -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-2">
-                {{ i18n.t('book.selectDate') }}
-              </label>
-              @if (availableDates().length === 0) {
-                <div class="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-                  {{ i18n.t('book.noSlots') }}
-                </div>
-              } @else {
-                <div class="flex gap-2 overflow-x-auto pb-2">
-                  @for (opt of availableDates(); track opt.date) {
-                    <button
-                      type="button"
-                      (click)="onDateChange(opt.date)"
-                      class="shrink-0 rounded-2xl border px-3.5 py-2.5 text-start transition cursor-pointer min-w-[125px]"
-                      [class]="selectedDate() === opt.date ? 'border-teal-600 bg-teal-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-800 hover:border-teal-400'"
-                    >
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold opacity-85">{{ formatDayName(opt.date) }}</span>
-                        @if (opt.source === 'variable') {
-                          <span
-                            class="rounded px-1.5 py-0.5 text-[9px] font-extrabold"
-                            [class]="selectedDate() === opt.date ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-800'"
-                          >
-                            {{ i18n.lang() === 'ar' ? 'متغير' : 'Custom' }}
-                          </span>
-                        }
-                      </div>
-                      <p class="text-xs font-extrabold mt-0.5">{{ opt.date }}</p>
-                      <p class="text-[10px] mt-0.5 opacity-80">
-                        {{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'ميعاد متاح' : 'slots' }}
-                      </p>
-                    </button>
-                  }
-                </div>
-              }
-            </div>
+            <!-- Select from Doctor-Configured Schedules ONLY (Fixed & Variable stacked vertically) -->
+            @let groups = scheduleGroups();
+            @if (groups.fixedDays.length === 0 && groups.variableDates.length === 0) {
+              <div class="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                {{ i18n.t('book.noSlots') }}
+              </div>
+            } @else {
+              <div class="space-y-4">
+                <!-- Section 1: Fixed Weekly Days (each recurring day appears ONCE ONLY) -->
+                @if (groups.fixedDays.length) {
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <h5 class="text-xs font-extrabold text-slate-800">
+                        📅 {{ i18n.t('sched.fixedDays') }}
+                      </h5>
+                      <span class="text-[10px] font-bold text-slate-500">
+                        {{ i18n.lang() === 'ar' ? 'كل يوم متكرر يظهر مرة واحدة' : 'Each recurring day shown once' }}
+                      </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      @for (opt of groups.fixedDays; track opt.date) {
+                        <button
+                          type="button"
+                          (click)="onDateChange(opt.date)"
+                          class="rounded-xl border px-3 py-2.5 text-start transition cursor-pointer"
+                          [class]="selectedDate() === opt.date ? 'border-teal-600 bg-teal-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-800 hover:border-teal-400'"
+                        >
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-extrabold">{{ formatDayName(opt.date) }}</span>
+                            <span class="text-[10px] font-bold opacity-85">{{ opt.startTime }} - {{ opt.endTime }}</span>
+                          </div>
+                          <p class="text-[11px] font-semibold mt-1 opacity-90">{{ opt.date }}</p>
+                          <p class="text-[10px] mt-0.5 opacity-80">
+                            {{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'ميعاد متاح' : 'slots' }}
+                          </p>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <!-- Section 2: Variable / Custom Dates (stacked directly underneath Fixed Days) -->
+                @if (groups.variableDates.length) {
+                  <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <h5 class="text-xs font-extrabold text-sky-900">
+                        🗓️ {{ i18n.t('sched.variableDates') }}
+                      </h5>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      @for (opt of groups.variableDates; track opt.date) {
+                        <button
+                          type="button"
+                          (click)="onDateChange(opt.date)"
+                          class="rounded-xl border px-3 py-2.5 text-start transition cursor-pointer"
+                          [class]="selectedDate() === opt.date ? 'border-sky-600 bg-sky-600 text-white shadow-sm' : 'border-sky-200 bg-white text-slate-800 hover:border-sky-400'"
+                        >
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-extrabold">{{ formatDayName(opt.date) }}</span>
+                            <span class="text-[10px] font-bold opacity-85">{{ opt.startTime }} - {{ opt.endTime }}</span>
+                          </div>
+                          <p class="text-[11px] font-semibold mt-1 opacity-90">{{ opt.date }}</p>
+                          @if (opt.note) {
+                            <p class="text-[10px] truncate opacity-85">{{ opt.note }}</p>
+                          }
+                          <p class="text-[10px] mt-0.5 opacity-80">
+                            {{ opt.availableCount }} {{ i18n.lang() === 'ar' ? 'ميعاد متاح' : 'slots' }}
+                          </p>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
 
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-2">
@@ -278,90 +347,99 @@ interface PendingAttachment {
                   <div>
                     <p class="text-xs text-slate-300">{{ i18n.pick(clinic.name) }}</p>
                     <p class="font-extrabold text-base">{{ i18n.pick(doc.name) }}</p>
-                    <p class="text-xs text-teal-300 mt-0.5">{{ selectedDate() }} • {{ selectedTime() }}</p>
+                    <p class="text-xs text-teal-300 mt-0.5">
+                      {{ selectedDate() }} • {{ selectedTime() }} •
+                      {{ visitType() === 'follow_up' ? i18n.t('visit.followUp') : i18n.t('visit.consultation') }}
+                    </p>
                   </div>
                   <div class="text-end">
                     <p class="text-xs text-slate-300">{{ i18n.t('auth.fee') }}</p>
                     <p class="text-xl font-extrabold text-teal-300">
-                      {{ doc.consultationFee }} {{ i18n.t('common.currency') }}
+                      {{ effectiveFee() === 0 ? i18n.t('visit.free') : effectiveFee() + ' ' + i18n.t('common.currency') }}
                     </p>
                   </div>
                 </div>
               }
 
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-2">
-                  {{ i18n.t('book.paymentMethod') }}
-                </label>
-                <div class="grid gap-2.5 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    (click)="paymentMethod = 'online_card'"
-                    class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
-                    [class]="paymentMethod === 'online_card' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
-                  >
-                    <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payOnlineCard') }}</p>
-                    <p class="text-[11px] text-slate-500 mt-1">Visa / Mastercard</p>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="paymentMethod = 'online_wallet'"
-                    class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
-                    [class]="paymentMethod === 'online_wallet' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
-                  >
-                    <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payOnlineWallet') }}</p>
-                    <p class="text-[11px] text-slate-500 mt-1">InstaPay / Wallet</p>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="paymentMethod = 'clinic_cash'"
-                    class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
-                    [class]="paymentMethod === 'clinic_cash' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
-                  >
-                    <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payClinic') }}</p>
-                    <p class="text-[11px] text-slate-500 mt-1">Cash at Reception</p>
-                  </button>
+              @if (effectiveFee() === 0) {
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-900">
+                  ✓ {{ i18n.t('visit.freeNoPayment') }}
                 </div>
-              </div>
+              } @else {
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">
+                    {{ i18n.t('book.paymentMethod') }}
+                  </label>
+                  <div class="grid gap-2.5 sm:grid-cols-3">
+                    <button
+                      type="button"
+                      (click)="paymentMethod = 'online_card'"
+                      class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
+                      [class]="paymentMethod === 'online_card' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
+                    >
+                      <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payOnlineCard') }}</p>
+                      <p class="text-[11px] text-slate-500 mt-1">Visa / Mastercard</p>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="paymentMethod = 'online_wallet'"
+                      class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
+                      [class]="paymentMethod === 'online_wallet' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
+                    >
+                      <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payOnlineWallet') }}</p>
+                      <p class="text-[11px] text-slate-500 mt-1">InstaPay / Wallet</p>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="paymentMethod = 'clinic_cash'"
+                      class="rounded-2xl border p-3.5 text-start transition cursor-pointer"
+                      [class]="paymentMethod === 'clinic_cash' ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20' : 'border-slate-200'"
+                    >
+                      <p class="text-xs font-extrabold text-slate-900">{{ i18n.t('book.payClinic') }}</p>
+                      <p class="text-[11px] text-slate-500 mt-1">Cash at Reception</p>
+                    </button>
+                  </div>
+                </div>
 
-              @if (paymentMethod === 'online_card') {
-                <div class="grid sm:grid-cols-3 gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-200">
-                  <div class="sm:col-span-2">
+                @if (paymentMethod === 'online_card') {
+                  <div class="grid sm:grid-cols-3 gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-200">
+                    <div class="sm:col-span-2">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">
+                        {{ i18n.t('book.cardNumber') }}
+                      </label>
+                      <input
+                        type="text"
+                        [(ngModel)]="cardNumber"
+                        placeholder="4242 •••• •••• 4242"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">CVV</label>
+                      <input
+                        type="text"
+                        [(ngModel)]="cardCvv"
+                        placeholder="123"
+                        maxlength="4"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                }
+
+                @if (paymentMethod === 'online_wallet') {
+                  <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200">
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">
-                      {{ i18n.t('book.cardNumber') }}
+                      {{ i18n.t('book.walletNumber') }}
                     </label>
                     <input
-                      type="text"
-                      [(ngModel)]="cardNumber"
-                      placeholder="4242 •••• •••• 4242"
+                      type="tel"
+                      [(ngModel)]="walletNumber"
+                      placeholder="01012345678"
                       class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
                     />
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">CVV</label>
-                    <input
-                      type="text"
-                      [(ngModel)]="cardCvv"
-                      placeholder="123"
-                      maxlength="4"
-                      class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-              }
-
-              @if (paymentMethod === 'online_wallet') {
-                <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200">
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">
-                    {{ i18n.t('book.walletNumber') }}
-                  </label>
-                  <input
-                    type="tel"
-                    [(ngModel)]="walletNumber"
-                    placeholder="01012345678"
-                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                  />
-                </div>
+                }
               }
             </div>
           }
@@ -371,10 +449,10 @@ interface PendingAttachment {
         <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-6 py-4 rounded-b-3xl">
           <button
             type="button"
-            (click)="step() > 1 ? prevStep() : closed.emit()"
+            (click)="step() > 2 ? prevStep() : closed.emit()"
             class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
           >
-            {{ step() === 1 ? i18n.t('common.cancel') : i18n.t('common.back') }}
+            {{ step() <= 2 ? i18n.t('common.cancel') : i18n.t('common.back') }}
           </button>
 
           @if (step() < 4) {
@@ -413,6 +491,7 @@ export class BookingWizardComponent implements OnInit {
   @Output() booked = new EventEmitter<void>();
 
   readonly step = signal<number>(1);
+  readonly visitType = signal<VisitType>('consultation');
   readonly selectedDoctorId = signal<string>('');
   readonly selectedDate = signal<string>('');
   readonly selectedTime = signal<string>('');
@@ -430,14 +509,24 @@ export class BookingWizardComponent implements OnInit {
   readonly activeDoctor = computed(() =>
     this.clinicDoctors().find((d) => d.id === this.selectedDoctorId())
   );
+  readonly effectiveFee = computed(() => {
+    const doc = this.activeDoctor();
+    if (!doc) return 0;
+    if (this.visitType() === 'follow_up') {
+      return doc.followUpIsFree ? 0 : Math.max(0, doc.followUpFee ?? 0);
+    }
+    return doc.consultationFee;
+  });
   readonly doctorPolicyHours = computed(() => {
     const id = this.selectedDoctorId();
     return id ? this.clinicService.getScheduleConfig(id).policy.minHoursBeforeCancel : 2;
   });
 
-  readonly availableDates = computed(() => {
+  readonly scheduleGroups = computed(() => {
     const docId = this.selectedDoctorId();
-    return docId ? this.clinicService.getAvailableDates(docId, 21) : [];
+    return docId
+      ? this.clinicService.getPatientScheduleOptions(docId)
+      : { fixedDays: [], variableDates: [] };
   });
 
   readonly availableSlots = computed(() => {
@@ -463,8 +552,9 @@ export class BookingWizardComponent implements OnInit {
 
   private selectDoctorById(docId: string): void {
     this.selectedDoctorId.set(docId);
-    const dates = this.clinicService.getAvailableDates(docId, 21);
-    this.selectedDate.set(dates[0]?.date ?? '');
+    const groups = this.clinicService.getPatientScheduleOptions(docId);
+    const firstDate = groups.fixedDays[0]?.date ?? groups.variableDates[0]?.date ?? '';
+    this.selectedDate.set(firstDate);
     this.selectedTime.set('');
   }
 
@@ -544,6 +634,7 @@ export class BookingWizardComponent implements OnInit {
         doctorId: this.selectedDoctorId(),
         date: this.selectedDate(),
         time: this.selectedTime(),
+        visitType: this.visitType(),
         reasonForVisit: this.reasonForVisit,
         paymentMethod: this.paymentMethod,
         bookingSource: this.preselectedDoctorId ? 'patient_by_doctor' : 'patient_by_clinic',

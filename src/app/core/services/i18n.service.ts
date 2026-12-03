@@ -8,8 +8,8 @@ const DICTIONARY: Record<string, LocalizedText> = {
   // Brand & Global
   'app.name': { ar: 'ميدي كير كلينيك', en: 'MediCare Clinic' },
   'app.tagline': {
-    ar: 'منصة حجز وإدارة العيادات والمراكز الطبية المتكاملة',
-    en: 'Integrated Clinic & Medical Group Booking Platform'
+    ar: 'نظام حجز وإدارة العيادة الذكية المتكامل',
+    en: 'Smart Integrated Clinic Booking System'
   },
   'common.save': { ar: 'حفظ التغييرات', en: 'Save Changes' },
   'common.cancel': { ar: 'إلغاء', en: 'Cancel' },
@@ -37,22 +37,24 @@ const DICTIONARY: Record<string, LocalizedText> = {
 
   // Roles
   'role.patient': { ar: 'مريض', en: 'Patient' },
-  'role.private_doctor': { ar: 'دكتور (عيادة خاصة)', en: 'Private Doctor' },
-  'role.clinic_doctor': { ar: 'دكتور (مجموعة طبية)', en: 'Group Doctor' },
-  'role.clinic_admin': { ar: 'مدير مركز / مجموعة طبية', en: 'Medical Center Admin' },
+  'role.private_doctor': { ar: 'طبيب العيادة', en: 'Clinic Doctor' },
+  // MULTI-CLINIC ROLES COMMENTED OUT FOR SINGLE CLINIC MODE:
+  // 'role.clinic_doctor': { ar: 'دكتور (مجموعة طبية)', en: 'Group Doctor' },
+  // 'role.clinic_admin': { ar: 'مدير مركز / مجموعة طبية', en: 'Medical Center Admin' },
   'role.receptionist': { ar: 'موظف استقبال', en: 'Receptionist' },
 
-  // Clinic modes
+  /* MULTI-CLINIC MODES COMMENTED OUT FOR SINGLE CLINIC MODE:
   'mode.private': { ar: 'عيادة خاصة', en: 'Private Clinic' },
   'mode.group': { ar: 'مركز / مجموعة دكاترة', en: 'Medical Group' },
+  */
 
   // Auth Page
   'auth.loginTab': { ar: 'تسجيل الدخول', en: 'Sign In' },
   'auth.registerTab': { ar: 'إنشاء حساب جديد', en: 'Create Account' },
-  'auth.welcomeTitle': { ar: 'مرحباً بك في منصة العيادات الذكية', en: 'Welcome to Smart Clinic Platform' },
+  'auth.welcomeTitle': { ar: 'مرحباً بك في نظام العيادة الذكي', en: 'Welcome to Smart Clinic System' },
   'auth.welcomeSub': {
-    ar: 'سواء كنت مريضاً تبحث عن أفضل رعاية، أو طبيباً بعيادة خاصة، أو مركزاً طبياً متكاملاً بطاقم استقبال.',
-    en: 'Whether you are a patient seeking care, a private practice doctor, or a multi-doctor medical group with front-desk staff.'
+    ar: 'احجز موعدك الطبي بسهولة، ارفع أشعتك وتاريخك المرضي، واستلم روشتتك إلكترونياً من طبيب العيادة.',
+    en: 'Book your appointment easily, upload your scans & medical history, and receive digital prescriptions.'
   },
   'auth.emailOrPhone': { ar: 'البريد الإلكتروني أو رقم الهاتف', en: 'Email or Phone Number' },
   'auth.password': { ar: 'كلمة المرور', en: 'Password' },
@@ -79,35 +81,37 @@ const DICTIONARY: Record<string, LocalizedText> = {
   'auth.invalidCreds': { ar: 'بيانات الدخول غير صحيحة أو الحساب معطل', en: 'Invalid credentials or inactive account' },
 
   // Navigation
-  'nav.explore': { ar: 'حجز عيادة أو دكتور', en: 'Book Clinic / Doctor' },
+  'nav.explore': { ar: 'حجز موعد', en: 'Book Appointment' },
   'nav.myAppointments': { ar: 'حجوزاتي', en: 'My Appointments' },
   'nav.myRecords': { ar: 'الأشعة والتحاليل والروشتات', en: 'Scans, Labs & Rx' },
   'nav.myProfile': { ar: 'ملفي وتاريخي المرضي', en: 'Profile & Medical History' },
   'nav.docAppointments': { ar: 'الحجوزات والمرضى', en: 'Appointments' },
+  'nav.docFinances': { ar: 'الماليات والإجمالي', en: 'Finances & Totals' },
   'nav.docSchedule': { ar: 'المواعيد والسياسات', en: 'Schedule & Policy' },
   'nav.docProfile': { ar: 'البروفايل الشخصي', en: 'Doctor Profile' },
-  'nav.clinicManage': { ar: 'إدارة المركز والاستقبال', en: 'Center & Staff' },
+  'nav.clinicManage': { ar: 'إدارة العيادة والاستقبال', en: 'Clinic & Reception' },
   'nav.receptionDesk': { ar: 'مكتب الاستقبال', en: 'Reception Desk' },
 
   // Patient Explore & Booking
   'explore.title': { ar: 'احجز موعدك الطبي بكل سهولة', en: 'Book Your Medical Appointment Easily' },
   'explore.subtitle': {
-    ar: 'اختر الحجز مباشرة بالعيادة / المركز الطبي أو ابحث عن الدكتور المناسب لتخصصك',
-    en: 'Choose to book by Clinic / Medical Center or directly by Doctor'
+    ar: 'اختر الموعد المناسب لك من مواعيد العيادة المتاحة',
+    en: 'Pick your preferred slot from the clinic available schedule'
   },
-  'explore.browseByDoctor': { ar: 'تصفح حسب الدكاترة', en: 'Browse by Doctor' },
-  'explore.browseByClinic': { ar: 'تصفح حسب العيادات والمراكز', en: 'Browse by Clinic / Center' },
-  'explore.filterSpecialty': { ar: 'كل التخصصات', en: 'All Specialties' },
-  'explore.filterMode': { ar: 'النوع: الكل', en: 'Mode: All' },
+  // MULTI-CLINIC LABELS COMMENTED OUT FOR SINGLE CLINIC MODE:
+  // 'explore.browseByDoctor': { ar: 'تصفح حسب الدكاترة', en: 'Browse by Doctor' },
+  // 'explore.browseByClinic': { ar: 'تصفح حسب العيادات والمراكز', en: 'Browse by Clinic / Center' },
+  // 'explore.filterSpecialty': { ar: 'كل التخصصات', en: 'All Specialties' },
+  // 'explore.filterMode': { ar: 'النوع: الكل', en: 'Mode: All' },
   'explore.bookNow': { ar: 'احجز موعد', en: 'Book Appointment' },
-  'explore.viewDoctors': { ar: 'اختر دكتور واحجز', en: 'Choose Doctor & Book' },
-  'explore.doctorsCount': { ar: 'أطباء متاحين', en: 'Doctors Available' },
+  // 'explore.viewDoctors': { ar: 'اختر دكتور واحجز', en: 'Choose Doctor & Book' },
+  // 'explore.doctorsCount': { ar: 'أطباء متاحين', en: 'Doctors Available' },
 
   // Booking Wizard
   'book.step1': { ar: '1. اختيار الطبيب', en: '1. Select Doctor' },
-  'book.step2': { ar: '2. التاريخ والميعاد', en: '2. Date & Time' },
-  'book.step3': { ar: '3. السبب والأشعة/التحاليل', en: '3. Reason & Scans/Labs' },
-  'book.step4': { ar: '4. الدفع والتأكيد', en: '4. Payment & Confirm' },
+  'book.step2': { ar: '1. التاريخ والميعاد', en: '1. Date & Time' },
+  'book.step3': { ar: '2. السبب والأشعة/التحاليل', en: '2. Reason & Scans/Labs' },
+  'book.step4': { ar: '3. الدفع والتأكيد', en: '3. Payment & Confirm' },
   'book.selectDate': { ar: 'اختر اليوم', en: 'Select Date' },
   'book.availableSlots': { ar: 'المواعيد المتاحة', en: 'Available Time Slots' },
   'book.noSlots': { ar: 'لا توجد مواعيد متاحة في هذا اليوم (إجازة أو مكتمل)', en: 'No available slots on this day' },
@@ -214,7 +218,44 @@ const DICTIONARY: Record<string, LocalizedText> = {
   'review.viewProfile': { ar: 'البروفايل والتقييمات', en: 'Profile & Reviews' },
   'review.rateDoctor': { ar: 'تقييم الطبيب بعد الكشف', en: 'Rate & Review Doctor' },
   'review.commentPlaceholder': { ar: 'اكتب تجربتك ورأيك في الكشف والطبيب...', en: 'Share your feedback about this visit...' },
-  'review.submitBtn': { ar: 'إرسال التقييم', en: 'Submit Feedback' }
+  'review.submitBtn': { ar: 'إرسال التقييم', en: 'Submit Feedback' },
+
+  // Follow-up & Visit Types
+  'visit.type': { ar: 'نوع الزيارة', en: 'Visit Type' },
+  'visit.consultation': { ar: 'كشف جديد', en: 'New Consultation' },
+  'visit.followUp': { ar: 'متابعة', en: 'Follow-up' },
+  'visit.free': { ar: 'مجاني', en: 'Free' },
+  'visit.followUpSettings': { ar: 'إعدادات المتابعة وسعرها', en: 'Follow-up Settings & Pricing' },
+  'visit.followUpEnable': { ar: 'تفعيل حجز المتابعة للمرضى', en: 'Enable Follow-up Bookings' },
+  'visit.followUpFreeMode': { ar: 'المتابعة مجانية (0 ج.م)', en: 'Free Follow-up (0 EGP)' },
+  'visit.followUpPaidMode': { ar: 'المتابعة بسعر محدد', en: 'Paid Follow-up' },
+  'visit.followUpPrice': { ar: 'سعر المتابعة', en: 'Follow-up Fee' },
+  'visit.freeNoPayment': { ar: 'حجز المتابعة مجاني بالكامل — لا يتطلب دفعاً، اضغط لتأكيد الموعد مباشرة.', en: 'This follow-up visit is free — no payment required. Confirm directly.' },
+
+  // Doctor Finances
+  'fin.title': { ar: 'الماليات وإجمالي الإيرادات', en: 'Finances & Total Revenue' },
+  'fin.subtitle': { ar: 'متابعة الإجمالي المحصل، المبالغ قيد التحصيل بالعيادة، والمستردات', en: 'Track collected revenue, pending clinic cash, and refunds' },
+  'fin.exportCsv': { ar: 'تصدير CSV', en: 'Export CSV' },
+  'fin.totalCollected': { ar: 'إجمالي الإيرادات المحصلة', en: 'Total Collected Revenue' },
+  'fin.paidVisits': { ar: 'حجز مدفوع', en: 'paid bookings' },
+  'fin.todayRevenue': { ar: 'إيرادات اليوم', en: 'Today Revenue' },
+  'fin.pendingCash': { ar: 'قيد التحصيل بالعيادة', en: 'Pending Clinic Cash' },
+  'fin.awaitingCollection': { ar: 'في انتظار التحصيل', en: 'awaiting payment' },
+  'fin.refundedTotal': { ar: 'إجمالي المستردات (ملغي)', en: 'Refunded Total' },
+  'fin.cancelledPaid': { ar: 'حجز ملغي مسترد', en: 'refunded bookings' },
+  'fin.byPaymentMethod': { ar: 'توزيع الإيرادات حسب طريقة الدفع', en: 'Revenue by Payment Method' },
+  'fin.onlinePayments': { ar: 'الدفع أونلاين (بطاقة / محفظة)', en: 'Online (Card / Wallet)' },
+  'fin.clinicCashPayments': { ar: 'الدفع نقداً بالعيادة', en: 'Cash at Clinic' },
+  'fin.byVisitType': { ar: 'توزيع الإيرادات حسب نوع الزيارة', en: 'Revenue by Visit Type' },
+  'fin.visits': { ar: 'زيارة', en: 'visits' },
+  'fin.period_all': { ar: 'كل الفترات', en: 'All Time' },
+  'fin.period_today': { ar: 'اليوم', en: 'Today' },
+  'fin.period_week': { ar: 'آخر 7 أيام', en: 'Last 7 Days' },
+  'fin.period_month': { ar: 'هذا الشهر', en: 'This Month' },
+  'fin.period_custom': { ar: 'فترة مخصصة', en: 'Custom Range' },
+  'fin.filteredTotal': { ar: 'الإجمالي المحصل للفترة المختارة', en: 'Filtered Collected Total' },
+  'fin.paymentStatus': { ar: 'حالة الدفع', en: 'Payment Status' },
+  'fin.ledgerTitle': { ar: 'سجل المعاملات المالية', en: 'Financial Ledger' }
 };
 
 @Injectable({ providedIn: 'root' })

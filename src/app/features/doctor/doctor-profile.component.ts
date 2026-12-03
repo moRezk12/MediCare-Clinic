@@ -32,9 +32,11 @@ import { readFileAsDataUrl } from '../../core/utils/file-reader.util';
               </div>
             }
             <div class="space-y-1.5">
+              <!-- MULTI-CLINIC MODE BADGE COMMENTED OUT
               <span class="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700">
                 {{ i18n.t('mode.' + doc.mode) }}
               </span>
+              -->
               <h2 class="text-lg font-extrabold text-slate-900">{{ i18n.pick(doc.name) }}</h2>
               <p class="text-xs text-slate-500">★ {{ doc.rating }} ({{ doc.reviewCount }} {{ i18n.t('review.reviewsCount') }})</p>
               <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -105,6 +107,52 @@ import { readFileAsDataUrl } from '../../core/utils/file-reader.util';
               <label class="block text-xs font-bold text-slate-700 mb-1">Bio (EN)</label>
               <textarea rows="3" [(ngModel)]="doc.bio.en" class="w-full rounded-xl border border-slate-200 p-3 text-sm"></textarea>
             </div>
+          </div>
+
+          <!-- Follow-up Pricing Controls (Free or Paid with custom price) -->
+          <div class="rounded-2xl border border-teal-200 bg-teal-50/40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-teal-950">{{ i18n.t('visit.followUpSettings') }}</h3>
+              <label class="flex items-center gap-2 text-xs font-bold text-teal-900 cursor-pointer">
+                <input type="checkbox" [(ngModel)]="doc.followUpEnabled" class="h-4 w-4 accent-teal-600" />
+                {{ i18n.t('visit.followUpEnable') }}
+              </label>
+            </div>
+
+            @if (doc.followUpEnabled) {
+              <div class="grid sm:grid-cols-3 gap-3 items-center pt-1">
+                <button
+                  type="button"
+                  (click)="doc.followUpIsFree = true"
+                  class="rounded-xl border px-3 py-2.5 text-xs font-extrabold transition cursor-pointer"
+                  [class]="doc.followUpIsFree ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'"
+                >
+                  ✓ {{ i18n.t('visit.followUpFreeMode') }}
+                </button>
+                <button
+                  type="button"
+                  (click)="doc.followUpIsFree = false"
+                  class="rounded-xl border px-3 py-2.5 text-xs font-extrabold transition cursor-pointer"
+                  [class]="!doc.followUpIsFree ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-white text-slate-700'"
+                >
+                  💵 {{ i18n.t('visit.followUpPaidMode') }}
+                </button>
+
+                @if (!doc.followUpIsFree) {
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                      {{ i18n.t('visit.followUpPrice') }} ({{ i18n.t('common.currency') }})
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="doc.followUpFee"
+                      class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold"
+                    />
+                  </div>
+                }
+              </div>
+            }
           </div>
 
           <div class="flex flex-wrap gap-4 pt-2">

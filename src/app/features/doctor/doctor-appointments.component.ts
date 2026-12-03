@@ -105,6 +105,12 @@ import { PrescriptionComposerModalComponent } from './prescription-composer-moda
                     <span class="rounded-lg bg-slate-900 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                       #{{ appt.bookingCode }}
                     </span>
+                    <span
+                      class="rounded-lg px-2 py-0.5 text-[11px] font-bold"
+                      [class]="appt.visitType === 'follow_up' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'"
+                    >
+                      {{ appt.visitType === 'follow_up' ? i18n.t('visit.followUp') : i18n.t('visit.consultation') }}
+                    </span>
                     @if (appt.queueNumber) {
                       <span class="rounded-lg bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
                         {{ i18n.lang() === 'ar' ? 'دور رقم' : 'Queue' }} #{{ appt.queueNumber }}
@@ -128,7 +134,9 @@ import { PrescriptionComposerModalComponent } from './prescription-composer-moda
                 <div class="h-8 w-px bg-slate-200"></div>
                 <div>
                   <p class="text-[11px] text-slate-500">{{ i18n.t('auth.fee') }}</p>
-                  <p class="text-sm font-extrabold text-teal-700">{{ appt.fee }} {{ i18n.t('common.currency') }}</p>
+                  <p class="text-sm font-extrabold text-teal-700">
+                    {{ appt.fee === 0 ? i18n.t('visit.free') : appt.fee + ' ' + i18n.t('common.currency') }}
+                  </p>
                 </div>
               </div>
             </div>
