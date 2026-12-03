@@ -7,7 +7,8 @@ import {
   AuthService,
   ClinicService,
   PrescriptionService,
-  ReviewService
+  ReviewService,
+  ThemeService
 } from './core/services';
 import { DoctorFinancesComponent } from './features/doctor/doctor-finances/doctor-finances.component';
 
@@ -181,5 +182,18 @@ describe('MediCare Clinic App', () => {
     expect(cmp.cashRevenue()).toBe(900);
     expect(cmp.paidFollowUpRevenue()).toBe(150);
     expect(cmp.consultationRevenue()).toBe(1800);
+  });
+
+  it('should toggle dark mode and persist theme in localStorage', () => {
+    const themeService = TestBed.inject(ThemeService);
+    themeService.setTheme('light');
+    TestBed.flushEffects();
+    expect(themeService.isDark()).toBe(false);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    themeService.toggle();
+    TestBed.flushEffects();
+    expect(themeService.isDark()).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import {
   ClinicService,
   I18nService,
   MockDatabaseService,
+  ThemeService,
   ToastService
 } from '../../../core/services';
 
@@ -23,6 +24,7 @@ interface NavItem {
 export class NavbarComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
+  readonly theme = inject(ThemeService);
   private readonly clinicService = inject(ClinicService);
   private readonly db = inject(MockDatabaseService);
   private readonly toast = inject(ToastService);

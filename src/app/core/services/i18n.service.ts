@@ -34,6 +34,8 @@ const DICTIONARY: Record<string, LocalizedText> = {
   'common.back': { ar: 'رجوع', en: 'Back' },
   'common.next': { ar: 'التالي', en: 'Next' },
   'common.noData': { ar: 'لا توجد بيانات متاحة حالياً', en: 'No data available yet' },
+  'common.darkMode': { ar: 'الوضع الليلي', en: 'Dark Mode' },
+  'common.lightMode': { ar: 'الوضع النهاري', en: 'Light Mode' },
 
   // Roles
   'role.patient': { ar: 'مريض', en: 'Patient' },
